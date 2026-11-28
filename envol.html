@@ -297,6 +297,8 @@ button.subj:hover { background: var(--surface-2); }
 .opt-list { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; padding: 2px; }
 .onb input[type="text"], .onb input[type="search"], .onb input[type="url"], .onb input[type="password"], .onb select { font: inherit; font-size: 1rem; width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); }
 .onb input:focus, .onb select:focus { border-color: var(--accent); outline: none; }
+.qr-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.qr-steps li::marker { font-weight: 700; color: var(--accent); }
 .demo-note { background: var(--sun-soft); border-radius: 14px; padding: 14px 16px; font-size: .9rem; }
 .feat { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; align-items: center; }
 .onb-nav { display: flex; gap: 10px; justify-content: space-between; }
@@ -1636,9 +1638,9 @@ const REGIONS = ["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne"
 const ENTS = [["ENT Auvergne-Rhône-Alpes", "Auvergne-Rhône-Alpes"], ["ECLAT-BFC", "Bourgogne-Franche-Comté"], ["Toutatice", "Bretagne"], ["NetO'Centre", "Centre-Val de Loire"], ["Mon Bureau Numérique", "Grand Est"], ["ENT Hauts-de-France", "Hauts-de-France"], ["ENT 77", "Ile-de-France"], ["Monlycée.net", "Ile-de-France"], ["PCN, Paris Classe Numérique", "Ile-de-France"], ["L'Educ de Normandie", "Normandie"], ["Lycée connecté", "Nouvelle-Aquitaine"], ["ENT Occitanie", "Occitanie"], ["e-lyco", "Pays de la Loire"], ["Agora 06", "Provence-Alpes-Côte d'Azur"], ["ÉduConnect", "Toutes les régions"], ["Skolengo", "Toutes les régions"]]
   .sort((a, b) => (a[1] === "Toutes les régions") - (b[1] === "Toutes les régions") || byFr(a[1], b[1]) || byFr(a[0], b[0]));
 const METHODS = {
-  ent: ["⌂", "Avec mon ENT", "Le site de ta région ou de ton département"],
+  ent: ["⌂", "Avec mon ENT", "Le site de ta région ou de ton département (connexion par QR code)"],
   pronote: ["P", "Avec mes identifiants Pronote", "Ceux donnés par ton établissement"],
-  qr: ["▦", "Avec le QR code Pronote", "Scanne le code affiché sur Pronote"]
+  qr: ["▦", "Avec le QR code Pronote", "Marche partout, même si tu passes par un ENT"]
 };
 const NIVEAUX = ["6e", "5e", "4e", "3e"];
 // Class names differ from school to school (3e 3, 3e B, 301…): free text, with examples
@@ -1696,6 +1698,7 @@ let ob = {};
 function obSteps() { return ["welcome", "profile", "school", "method", ...(ob.method === "ent" ? ["ent"] : []), "connect", "ai"]; }
 function showOnboarding() { ob = { i: 0, name: "", niveau: "4e", classe: "", school: null, uai: null, region: "", method: null, ent: null, q: "", found: null }; $("#onb").hidden = false; renderOb(); }
 function renderOb() {
+  stopQrCam();
   const steps = obSteps(), st = steps[ob.i], card = $("#onb-card");
   const dots = `<div class="dots">${steps.map((_, i) => `<i class="${i <= ob.i ? "on" : ""}"></i>`).join("")}</div>`;
   const nav = (ok, label = "Continuer") => `<div class="onb-nav">${ob.i ? `<button class="btn ghost" type="button" data-ob="back">Retour</button>` : "<span></span>"}<button class="btn" type="button" data-ob="next" ${ok ? "" : "disabled"}>${label}</button></div>`;
@@ -1743,11 +1746,22 @@ function renderOb() {
       </form>
       <button class="btn ghost small" type="button" data-ob="next" style="justify-self:center">Continuer sans me connecter (démo)</button>`;
     } else {
-      const what = ob.method === "qr" ? "le QR code Pronote" : `ton ENT${ob.ent && ob.ent !== "Autre ENT" ? ` (${esc(ob.ent)})` : ""}`;
-      h = `${dots}<h1>Connexion à Pronote</h1>
-      <div class="demo-note"><b>Pas encore disponible avec ${what}.</b> Envol sait déjà se connecter avec ton identifiant et ton mot de passe Pronote. Beaucoup d'établissements les acceptent même si tu passes d'habitude par l'ENT.</div>
-      <button class="btn" type="button" data-method-switch="pronote">Essayer avec mes identifiants Pronote</button>
-      ${nav(true, "Continuer en démo")}`;
+      const via = ob.method === "ent" && ob.ent && ob.ent !== "Autre ENT" ? ` (par ${esc(ob.ent)})` : ob.method === "ent" ? " (par ton ENT)" : "";
+      h = `${dots}<h1>Connexion avec le QR code Pronote</h1>
+      <p>Ça marche pour tous les établissements, même ceux qui passent par un ENT. Envol ne voit jamais ton mot de passe.</p>
+      <ol class="qr-steps">
+        <li>Sur un <b>ordinateur</b>, connecte-toi à Pronote comme d'habitude${via}.</li>
+        <li>En haut de la page Pronote, clique sur l'icône <b>QR code</b> (accès à l'application mobile).</li>
+        <li>Choisis un <b>code à 4 chiffres</b> : Pronote affiche un QR code, valable 10 minutes.</li>
+        <li>Ici, <b>scanne ce QR code</b> avec la caméra, ou importe une photo ou une capture d'écran.</li>
+      </ol>
+      <div class="row"><button class="btn" type="button" id="qr-cam">Scanner avec la caméra</button><label class="btn ghost" for="qr-file" style="cursor:pointer">Importer une image</label><input type="file" id="qr-file" accept="image/*" hidden></div>
+      <video id="qr-video" playsinline muted hidden style="width:100%;max-height:50vh;border-radius:14px;background:#000"></video>
+      <p class="tip" id="qr-state" aria-live="polite" style="font-weight:700">${ob.qr ? "QR code lu. Tape maintenant ton code à 4 chiffres." : ""}</p>
+      <div class="field"><label class="label" for="qr-pin">Code à 4 chiffres choisi sur Pronote</label><input type="text" id="qr-pin" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000"></div>
+      <p class="tip" id="pn-err" role="alert" style="color:var(--danger);font-weight:700"></p>
+      <div class="onb-nav"><button class="btn ghost" type="button" data-ob="back">Retour</button><button class="btn" type="button" id="qr-go" disabled>Se connecter</button></div>
+      <button class="btn ghost small" type="button" data-ob="next" style="justify-self:center">Continuer sans me connecter (démo)</button>`;
     }
   }
   else if (st === "ai") h = `${dots}<div class="onb-hero"><span class="ai-ico" style="width:80px;height:80px;border-radius:24px"><svg width="40" height="40"><use href="#i-ai"/></svg></span></div>
@@ -1769,6 +1783,39 @@ function renderOb() {
     $("#ob-niveau").onchange = e => { ob.niveau = e.target.value; if (/^[3-6]e/.test(ob.classe)) ob.classe = ob.classe.replace(/^[3-6]e/, ob.niveau); renderOb(); };
     card.querySelectorAll("[data-classe]").forEach(b => b.onclick = () => { ob.classe = b.dataset.classe; $("#ob-classe").value = ob.classe; check(); });
     [nm, $("#ob-classe")].forEach(i => i.onkeydown = e => { if (e.key === "Enter" && !next().disabled) obNext(); });
+  }
+  if ($("#qr-go")) {
+    const go = $("#qr-go"), pinEl = $("#qr-pin"), state = $("#qr-state"), err = $("#pn-err");
+    const ready = () => go.disabled = !(ob.qr && /^\d{4}$/.test(pinEl.value));
+    const found = text => {
+      const q = parseQr(text);
+      if (!q) { state.textContent = "Ce QR code n'est pas un QR code Pronote."; state.style.color = "var(--danger)"; return false; }
+      ob.qr = q; stopQrCam(); state.style.color = "var(--green)";
+      state.textContent = `QR code lu (${new URL(q.url).hostname}). Tape maintenant ton code à 4 chiffres.`; pinEl.focus(); ready(); return true;
+    };
+    pinEl.oninput = () => { pinEl.value = pinEl.value.replace(/\D/g, "").slice(0, 4); ready(); };
+    $("#qr-file").onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      state.style.color = ""; state.textContent = "Lecture de l'image…";
+      try { const t = await qrFromFile(f); if (t) found(t); else { state.textContent = "Aucun QR code trouvé sur cette image. Recadre-la sur le QR code et réessaie."; state.style.color = "var(--danger)"; } }
+      catch (x) { state.textContent = x.message; state.style.color = "var(--danger)"; }
+      e.target.value = "";
+    };
+    $("#qr-cam").onclick = async () => {
+      state.style.color = ""; state.textContent = "Ouverture de la caméra…";
+      try { await startQrCam($("#qr-video"), t => found(t)); state.textContent = "Vise le QR code affiché sur l'écran de l'ordinateur."; }
+      catch (x) { state.textContent = x.message; state.style.color = "var(--danger)"; }
+    };
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = "Connexion…"; err.textContent = "";
+      try {
+        const d = await pronoteQr(ob.qr, pinEl.value);
+        if (!ob.name.trim() && d.data?.student?.name) ob.name = d.data.student.name.split(" ").pop();
+        if (d.data?.student?.establishment) ob.school = d.data.student.establishment;
+        toast("Connecté à Pronote !"); obNext();
+      } catch (x) { err.textContent = x.message; go.textContent = "Se connecter"; ready(); }
+    };
+    ready();
   }
   const pf = $("#pn-form");
   if (pf) {
@@ -1795,7 +1842,10 @@ function renderOb() {
         if (d.data?.student?.establishment) ob.school = d.data.student.establishment;
         toast("Connecté à Pronote !");
         obNext();
-      } catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Se connecter"; }
+      } catch (x) {
+        err.textContent = x.message; go.disabled = false; go.textContent = "Se connecter";
+        if (x.code === "DirectLoginDisabled") err.insertAdjacentHTML("beforeend", ` <button class="btn small" type="button" data-method-switch="qr" style="margin-top:8px">Utiliser le QR code</button>`);
+      }
     };
   }
   const sq = $("#ob-q");
@@ -1839,7 +1889,7 @@ async function pnCall(payload) {
   try { r = await fetch(PN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); }
   catch { throw Object.assign(new Error("Impossible de joindre la passerelle Pronote. La connexion marche sur le site envol-seven.vercel.app."), { status: 0 }); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 404 ? "La passerelle Pronote n'existe pas ici. Utilise le site envol-seven.vercel.app." : "La connexion à Pronote a échoué.")), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 404 ? "La passerelle Pronote n'existe pas ici. Utilise le site envol-seven.vercel.app." : "La connexion à Pronote a échoué.")), { status: r.status, code: d.code });
   return d;
 }
 function savePronote(d) {
@@ -1855,6 +1905,56 @@ async function pronoteLogin(url, username, password) {
   store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID });
   savePronote(d);
   return d;
+}
+async function pronoteQr(qr, pin) {
+  const deviceUUID = deviceId();
+  const d = await pnCall({ action: "qr", qr, pin, deviceUUID });
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID });
+  savePronote(d);
+  return d;
+}
+const parseQr = text => { try { const o = JSON.parse(text); return o && typeof o.url === "string" && o.jeton && o.login ? { url: o.url, jeton: String(o.jeton), login: String(o.login) } : null; } catch { return null; } };
+let jsqrP = null;
+const loadJsQR = () => jsqrP ||= new Promise((res, rej) => {
+  if (window.jsQR) return res(window.jsQR);
+  const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+  sc.onload = () => res(window.jsQR);
+  sc.onerror = () => { jsqrP = null; rej(new Error("Impossible de charger le lecteur de QR code. Vérifie ta connexion.")); };
+  document.head.append(sc);
+});
+async function qrFromFile(file) {
+  const jsQR = await loadJsQR();
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d"); g.drawImage(bmp, 0, 0, c.width, c.height);
+  const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+  return r?.data || null;
+}
+let qrStream = null, qrRaf = 0;
+async function startQrCam(video, onText) {
+  const jsQR = await loadJsQR();
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Ta caméra n'est pas accessible ici. Importe plutôt une photo du QR code.");
+  try { qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+  catch { throw new Error("Accès à la caméra refusé. Autorise-le, ou importe une photo du QR code."); }
+  video.srcObject = qrStream; video.hidden = false; await video.play();
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+  const tick = () => {
+    if (!qrStream) return;
+    if (video.videoWidth) {
+      c.width = video.videoWidth; c.height = video.videoHeight; g.drawImage(video, 0, 0);
+      const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+      if (r?.data && onText(r.data)) return;
+    }
+    qrRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopQrCam() {
+  cancelAnimationFrame(qrRaf);
+  if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  const v = document.getElementById("qr-video"); if (v) { v.srcObject = null; v.hidden = true; }
 }
 let syncing = false;
 async function pronoteSync(manual) {

@@ -113,7 +113,27 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "Méthode non autorisée." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  const { action, url, username, password, token, deviceUUID } = body || {};
+  const { action, url, username, password, token, deviceUUID, qr, pin } = body || {};
+
+  // QR code login: works for every school, including those that only allow login through an ENT.
+  if (action === "qr") {
+    const okQr = qr && typeof qr === "object" && typeof qr.url === "string" && typeof qr.jeton === "string" && typeof qr.login === "string";
+    if (!okQr || !pronoteBase(qr.url)) return json(res, 400, { error: "Ce QR code n'est pas un QR code Pronote." });
+    if (!/^\d{4}$/.test(String(pin || ""))) return json(res, 400, { error: "Le code doit faire 4 chiffres." });
+    if (!/^[\w-]{8,64}$/.test(String(deviceUUID || ""))) return json(res, 400, { error: "Identifiant d'appareil manquant." });
+    try {
+      const session = pronote.createSessionHandle();
+      const refresh = await pronote.loginQrCode(session, { deviceUUID, pin: String(pin), qr: { url: qr.url, jeton: qr.jeton, login: qr.login } });
+      const data = await collect(session);
+      return json(res, 200, { refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier }, data, syncedAt: new Date().toISOString() });
+    } catch (e) {
+      const { status, code } = explain(e);
+      console.error("pronote", action, code);
+      const message = code === "BadCredentialsError" ? "Code à 4 chiffres incorrect, ou QR code expiré. Génère un nouveau QR code et réessaie." : explain(e).message;
+      return json(res, status, { error: message, code });
+    }
+  }
+
   const base = pronoteBase(url);
   if (!base) return json(res, 400, { error: "Adresse Pronote invalide. Elle commence par https:// et finit souvent par /pronote/." });
 
@@ -144,6 +164,8 @@ export default async function handler(req, res) {
   } catch (e) {
     const { status, message, code } = explain(e);
     console.error("pronote", action, code); // never logs credentials or tokens
+    if (action === "login" && code === "PageUnavailableError")
+      return json(res, 403, { error: "Ton établissement n'autorise pas la connexion directe avec identifiant et mot de passe (il passe sans doute par un ENT). Connecte-toi plutôt avec le QR code Pronote.", code: "DirectLoginDisabled" });
     return json(res, status, { error: message, code });
   }
 }
