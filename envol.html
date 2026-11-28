@@ -699,6 +699,9 @@ const store = {
   set(k, v) { try { localStorage.setItem("envol." + k, JSON.stringify(v)); } catch {} }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COLL = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+const byFr = (x, y) => COLL.compare(x, y);
+const niveauOf = p => p.niveau || ((p.classe || "").match(/[3-6]e/) || ["4e"])[0];
 
 /* ---------- Example data (fictional student) ---------- */
 const SUBJ = {
@@ -1231,7 +1234,7 @@ function renderThreadView() {
   if (openThread === "new") {
     view.innerHTML = `<div class="thread-head"><button class="btn small ghost back" type="button" data-mail-back>Retour</button><h2>Nouveau message</h2></div>
       <form class="compose" id="compose-form" style="grid-row: span 2">
-        <div class="field"><label class="label" for="cmp-to">Destinataire</label><select id="cmp-to">${Object.entries(CONTACTS).map(([k, c]) => `<option value="${k}">${esc(c.n)} (${esc(c.r)})</option>`).join("")}</select></div>
+        <div class="field"><label class="label" for="cmp-to">Destinataire</label><select id="cmp-to">${Object.entries(CONTACTS).sort((a, b) => byFr(a[1].n.replace(/^(M\.|Mme)\s+/, ""), b[1].n.replace(/^(M\.|Mme)\s+/, ""))).map(([k, c]) => `<option value="${k}">${esc(c.n)} (${esc(c.r)})</option>`).join("")}</select></div>
         <div class="field"><label class="label" for="cmp-subj">Objet</label><input id="cmp-subj" maxlength="80" placeholder="Ex. : Question sur le DM"></div>
         <div class="field"><label class="label" for="cmp-body">Message</label><textarea id="cmp-body" placeholder="Écris ton message…"></textarea></div>
         <div class="reply-actions"><div class="row">${aiControls("cmp")}</div><button class="btn" type="submit">Envoyer</button></div>
@@ -1437,7 +1440,7 @@ function renderGames() {
   const todo = HW.filter(h => !hwDone()[h[0]]).sort((a, b) => a[2] - b[2]), vac = vacation(), p = prof();
   if (!gamesTab) gamesTab = vac ? "next" : todo.length ? "devoirs" : "matieres";
   $$("#games-tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.gt === gamesTab));
-  const next = NEXT[p.classe.split(" ")[0]] || "l'année prochaine";
+  const next = NEXT[niveauOf(p)] || "l'année prochaine";
   $("[data-gt=next]").textContent = `Programme de ${next}`;
   let h = "";
   if (vac) h += `<div class="card" style="background:var(--sun-soft);border:0"><h2>C'est les vacances ${vac[2]} !</h2><p>Pas de devoirs : profites-en pour réviser le programme de l'année ou prendre de l'avance sur la ${next}.</p></div>`;
@@ -1451,7 +1454,7 @@ function renderGames() {
     }).join("")}</div>`;
   } else if (gamesTab === "matieres") {
     $("#games-sub").textContent = "Le programme de l'année, matière par matière. Plus de jeux pour les matières principales.";
-    h += `<div class="card" style="background:var(--green-soft);border:0;grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><h3>Quiz IA sur le chapitre de ton choix</h3><p class="tip" style="color:var(--fg)">L'IA prépare 5 questions sur n'importe quel chapitre de ${p.classe.split(" ")[0]}.</p></div><button class="btn green" data-play="ai-free">Créer un quiz</button></div>`;
+    h += `<div class="card" style="background:var(--green-soft);border:0;grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><h3>Quiz IA sur le chapitre de ton choix</h3><p class="tip" style="color:var(--fg)">L'IA prépare 5 questions sur n'importe quel chapitre de ${niveauOf(p)}.</p></div><button class="btn green" data-play="ai-free">Créer un quiz</button></div>`;
     h += GAME_SUBJ.map(s => { const list = GAMES.filter(g => g.s === s), S = SUBJ[s];
       return `<div class="grid" style="gap:10px"><div class="wtitle"><h2><span class="dot" style="width:12px;height:12px;background:${S.c}"></span>${S.n}</h2><span class="tip">${list.length} jeu${list.length > 1 ? "x" : ""}</span></div><div class="grid g-3">${list.map(g => gameCard(g)).join("")}</div></div>`; }).join("");
   } else {
@@ -1465,7 +1468,7 @@ $("#games-tabs").addEventListener("click", e => { const b = e.target.closest("bu
 $("#game-menu").addEventListener("click", e => {
   const t = e.target.closest("[data-goto-tab]"); if (t) { gamesTab = t.dataset.gotoTab; renderGames(); return; }
   const n = e.target.closest("[data-next]");
-  if (n) { const [s, topic] = n.dataset.next.split("|"); const next = NEXT[prof().classe.split(" ")[0]] || "l'année prochaine"; runAI(s, topic, `programme de ${next} (initiation, l'élève n'a pas encore vu ce chapitre : explique bien dans chaque correction)`, null, `${topic} (${SUBJ[s].n}, programme de ${next})`); return; }
+  if (n) { const [s, topic] = n.dataset.next.split("|"); const next = NEXT[niveauOf(prof())] || "l'année prochaine"; runAI(s, topic, `programme de ${next} (initiation, l'élève n'a pas encore vu ce chapitre : explique bien dans chaque correction)`, null, `${topic} (${SUBJ[s].n}, programme de ${next})`); return; }
   const b = e.target.closest("[data-play]"); if (b) playGame(b.dataset.play);
 });
 document.addEventListener("click", e => { const b = e.target.closest("[data-hwgame]"); if (b) { const g = GAMES.find(x => x.hw === b.dataset.hwgame); location.hash = "#jeux"; if (g) setTimeout(() => playGame(g.id), 30); } });
@@ -1599,23 +1602,77 @@ function startQuizSetup() {
   $("#quiz-q").textContent = ""; $("#quiz-choices").innerHTML = ""; $("#quiz-next").hidden = true;
   $("#quiz-explain").textContent = sample ? "Choisis une matière et un chapitre." : "L'IA n'est pas disponible ici : ouvre Envol dans Claude pour créer des quiz.";
 }
-$("#quiz-subj").innerHTML = Object.keys(TOPICS).map(k => `<option value="${k}">${SUBJ[k].n}</option>`).join("");
+$("#quiz-subj").innerHTML = Object.keys(TOPICS).sort((a, b) => byFr(SUBJ[a].n, SUBJ[b].n)).map(k => `<option value="${k}">${SUBJ[k].n}</option>`).join("");
 const fillTopics = () => $("#quiz-topic").innerHTML = TOPICS[$("#quiz-subj").value].map(t => `<option>${esc(t)}</option>`).join("");
 $("#quiz-subj").onchange = fillTopics; fillTopics();
 $("#quiz-go").onclick = () => { const s = $("#quiz-subj").value, t = $("#quiz-topic").value; runAI(s, t, prof().classe, null, `Quiz IA : ${t} (${SUBJ[s].n})`); };
 
 /* ---------- Onboarding: welcome, profile, school, connection method (demo), AI intro ---------- */
-const SCHOOLS = ["Collège Jean Moulin, Nice", "Collège Victor Hugo, Lyon", "Collège Jules Ferry, Toulouse", "Collège Marie Curie, Lille", "Collège Paul Éluard, Montreuil", "Collège Louise Michel, Nantes", "Collège Simone Veil, Strasbourg", "Collège Albert Camus, Bordeaux", "Collège Jean Jaurès, Marseille", "Collège George Sand, Rennes"];
-const ENTS = [["Agora 06", "Alpes-Maritimes"], ["Mon Bureau Numérique", "Grand Est"], ["ENT Auvergne-Rhône-Alpes", "Auvergne-Rhône-Alpes"], ["Monlycée.net", "Île-de-France"], ["ENT Occitanie", "Occitanie"], ["ENT Hauts-de-France", "Hauts-de-France"], ["e-primo / e-collège", "Plusieurs départements"], ["Skolengo", "Plusieurs académies"], ["ÉduConnect", "Compte national élève ou parent"]];
+// Regions as named in the official school directory (data.education.gouv.fr), in alphabetical order
+const REGIONS = ["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne", "Centre-Val de Loire", "Corse", "Grand Est", "Guadeloupe", "Guyane", "Hauts-de-France", "Ile-de-France", "La Réunion", "Martinique", "Mayotte", "Normandie", "Nouvelle-Aquitaine", "Occitanie", "Pays de la Loire", "Provence-Alpes-Côte d'Azur", "TOM et Collectivités territoriales"].sort(byFr);
+// ENT list: sorted by region, then by name
+const ENTS = [["ENT Auvergne-Rhône-Alpes", "Auvergne-Rhône-Alpes"], ["ECLAT-BFC", "Bourgogne-Franche-Comté"], ["Toutatice", "Bretagne"], ["NetO'Centre", "Centre-Val de Loire"], ["Mon Bureau Numérique", "Grand Est"], ["ENT Hauts-de-France", "Hauts-de-France"], ["ENT 77", "Ile-de-France"], ["Monlycée.net", "Ile-de-France"], ["PCN, Paris Classe Numérique", "Ile-de-France"], ["L'Educ de Normandie", "Normandie"], ["Lycée connecté", "Nouvelle-Aquitaine"], ["ENT Occitanie", "Occitanie"], ["e-lyco", "Pays de la Loire"], ["Agora 06", "Provence-Alpes-Côte d'Azur"], ["ÉduConnect", "Toutes les régions"], ["Skolengo", "Toutes les régions"]]
+  .sort((a, b) => (a[1] === "Toutes les régions") - (b[1] === "Toutes les régions") || byFr(a[1], b[1]) || byFr(a[0], b[0]));
 const METHODS = {
-  ent: ["⌂", "Avec mon ENT", "Agora 06, Mon Bureau Numérique, Monlycée.net…"],
+  ent: ["⌂", "Avec mon ENT", "Le site de ta région ou de ton département"],
   pronote: ["P", "Avec mes identifiants Pronote", "Ceux donnés par ton établissement"],
   qr: ["▦", "Avec le QR code Pronote", "Scanne le code affiché sur Pronote"]
 };
-const CLASSES = ["6e", "5e", "4e", "3e"].flatMap(n => ["A", "B", "C", "D"].map(l => `${n} ${l}`));
+const NIVEAUX = ["6e", "5e", "4e", "3e"];
+// Class names differ from school to school (3e 3, 3e B, 301…): free text, with examples
+const classSuggest = n => [`${n} 1`, `${n} 3`, `${n} A`, `${n} B`, `${n.charAt(0)}01`];
+const normClasse = (n, t) => { t = t.trim().replace(/\s+/g, " "); return !t ? "" : /^[3-6]/.test(t) ? t : `${n} ${t}`; };
+
+// Official directory of French schools (open data, Ministère de l'Éducation nationale)
+const ANNUAIRE = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records";
+let schoolTimer = null, schoolCtl = null;
+async function searchSchools(q, region) {
+  const words = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter(w => w.length > 1).slice(0, 4);
+  if (!words.length) return { list: [], total: 0 };
+  let where = `type_etablissement in ("Collège","Lycée") and etat="OUVERT" and ` + words.map(w => /^\d+$/.test(w) ? `startswith(code_postal,"${w}")` : `(search(nom_etablissement,"${w}") or search(nom_commune,"${w}"))`).join(" and ");
+  if (REGIONS.includes(region)) where += ` and libelle_region="${region}"`;
+  const u = new URL(ANNUAIRE);
+  u.searchParams.set("select", "identifiant_de_l_etablissement,nom_etablissement,nom_commune,code_postal,libelle_departement,libelle_region");
+  u.searchParams.set("where", where);
+  u.searchParams.set("order_by", "nom_etablissement, nom_commune");
+  u.searchParams.set("limit", "50");
+  schoolCtl?.abort(); schoolCtl = new AbortController();
+  const t = setTimeout(() => schoolCtl.abort(), 8000);
+  try {
+    const r = await fetch(u, { signal: schoolCtl.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const list = (d.results || []).map(x => ({ id: String(x.identifiant_de_l_etablissement || ""), nom: String(x.nom_etablissement || ""), ville: String(x.nom_commune || ""), cp: String(x.code_postal || ""), dep: String(x.libelle_departement || "") }))
+      .sort((a, b) => byFr(a.nom, b.nom) || byFr(a.ville, b.ville));
+    return { list, total: d.total_count || list.length };
+  } finally { clearTimeout(t); }
+}
+function renderSchoolResults(state) {
+  const box = $("#ob-results"); if (!box) return;
+  if (state === "loading") { box.innerHTML = `<p class="tip">Recherche dans l'annuaire de l'Éducation nationale…</p>`; return; }
+  if (state === "short") { box.innerHTML = `<p class="tip">Tape au moins 2 lettres du nom de ton établissement, de ta ville ou ton code postal.</p>`; return; }
+  if (state === "error") { ob.offline = true; box.innerHTML = `<p class="tip">L'annuaire officiel n'est pas joignable ici. Écris le nom de ton établissement à la main :</p>
+    <input type="text" id="ob-manual" maxlength="80" placeholder="Ex. : Collège Jean Jaurès, Montpellier" value="${esc(ob.school || "")}">`;
+    $("#ob-manual").oninput = e => { ob.school = e.target.value.trim(); ob.uai = null; $("[data-ob=next]").disabled = !ob.school; }; return; }
+  const { list, total } = ob.found;
+  box.innerHTML = list.length
+    ? `<small class="tip">${total > list.length ? `${total} résultats : les ${list.length} premiers, par ordre alphabétique. Ajoute ta ville pour affiner.` : `${list.length} résultat${list.length > 1 ? "s" : ""}, par ordre alphabétique.`}</small>
+      <div class="opt-list">${list.map(e => `<button class="opt" type="button" data-school="${esc(e.nom + ", " + e.ville)}" data-uai="${esc(e.id)}" aria-pressed="${ob.uai === e.id}"><span class="oi">${esc(e.ville.charAt(0))}</span><span><b>${esc(e.nom)}</b><small>${esc(e.ville)} (${esc(e.cp)}), ${esc(e.dep)}</small></span><span></span></button>`).join("")}</div>`
+    : `<p class="tip">Aucun établissement trouvé. Vérifie l'orthographe, essaie seulement la ville, ou change de région.</p>`;
+}
+function runSchoolSearch() {
+  clearTimeout(schoolTimer);
+  if (ob.q.trim().length < 2) { renderSchoolResults("short"); return; }
+  renderSchoolResults("loading");
+  schoolTimer = setTimeout(async () => {
+    try { ob.found = await searchSchools(ob.q, ob.region); renderSchoolResults(); }
+    catch (e) { if (e?.name !== "AbortError" || !ob.found) renderSchoolResults("error"); }
+  }, 350);
+}
+
 let ob = {};
 function obSteps() { return ["welcome", "profile", "school", "method", ...(ob.method === "ent" ? ["ent"] : []), "connect", "ai"]; }
-function showOnboarding() { ob = { i: 0, name: "", classe: "4e B", school: null, method: null, ent: null, q: "" }; $("#onb").hidden = false; renderOb(); }
+function showOnboarding() { ob = { i: 0, name: "", niveau: "4e", classe: "", school: null, uai: null, region: "", method: null, ent: null, q: "", found: null }; $("#onb").hidden = false; renderOb(); }
 function renderOb() {
   const steps = obSteps(), st = steps[ob.i], card = $("#onb-card");
   const dots = `<div class="dots">${steps.map((_, i) => `<i class="${i <= ob.i ? "on" : ""}"></i>`).join("")}</div>`;
@@ -1624,35 +1681,43 @@ function renderOb() {
   if (st === "welcome") h = `<div class="onb-hero"><svg><use href="#logo"/></svg></div><h1>Bienvenue sur Envol</h1>
     <p>Ton Pronote, en plus simple et plus sympa. Notes, devoirs, emploi du temps, messages : tout est là.</p>
     <div class="grid" style="gap:12px">
-      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--green-soft);color:var(--green)"><svg width="22" height="22"><use href="#i-ai"/></svg></span><div><b>Un coach IA pour tes devoirs</b><p class="tip">Il t'explique et te guide, étape par étape.</p></div></div>
+      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--sun-soft);color:var(--ai-ink)"><svg width="22" height="22"><use href="#i-ai"/></svg></span><div><b>Un coach IA pour tes devoirs</b><p class="tip">Il t'explique et te guide, étape par étape.</p></div></div>
       <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--accent-soft);color:var(--accent)"><svg width="22" height="22"><use href="#i-grade"/></svg></span><div><b>Ta moyenne en graphique</b><p class="tip">Vois ta progression de septembre à juin.</p></div></div>
-      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--sun-soft);color:var(--warn)"><svg width="22" height="22"><use href="#i-game"/></svg></span><div><b>Des jeux pour réviser</b><p class="tip">Gagne de l'XP et monte de niveau.</p></div></div>
+      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--green-soft);color:var(--green)"><svg width="22" height="22"><use href="#i-game"/></svg></span><div><b>Des jeux pour réviser</b><p class="tip">Gagne de l'XP et monte de niveau.</p></div></div>
     </div>${nav(true, "Commencer")}`;
   else if (st === "profile") h = `${dots}<h1>Comment tu t'appelles ?</h1><p>Pour que ton coach et l'accueil s'adressent à toi.</p>
     <div class="field"><label class="label" for="ob-name">Prénom</label><input type="text" id="ob-name" maxlength="30" autocomplete="given-name" value="${esc(ob.name)}" placeholder="Ton prénom"></div>
-    <div class="field"><label class="label" for="ob-class">Classe</label><select id="ob-class">${CLASSES.map(c => `<option ${c === ob.classe ? "selected" : ""}>${c}</option>`).join("")}</select></div>${nav(ob.name.trim())}`;
-  else if (st === "school") {
-    const q = ob.q.toLowerCase(), list = SCHOOLS.filter(s => s.toLowerCase().includes(q));
-    h = `${dots}<h1>Trouve ton établissement</h1><p>Tape le nom de ton collège ou de ta ville.</p>
-    <input type="search" id="ob-q" value="${esc(ob.q)}" placeholder="Ex. : Jean Moulin, Nice…" aria-label="Rechercher un établissement">
-    <div class="opt-list">${list.map(s => `<button class="opt" type="button" data-school="${esc(s)}" aria-pressed="${s === ob.school}"><span class="oi">${s.split(", ")[1][0]}</span><span>${esc(s.split(", ")[0])}<small>${esc(s.split(", ")[1])}</small></span><span></span></button>`).join("") || `<p class="tip">Aucun résultat dans cette liste d'exemple.</p>`}</div>
-    <small class="tip">Liste d'exemple pour la démo.</small>${nav(ob.school)}`;
-  }
+    <div class="field"><label class="label" for="ob-niveau">Niveau</label><select id="ob-niveau">${NIVEAUX.map(n => `<option ${n === ob.niveau ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="ob-classe">Ta classe, écrite comme sur ton emploi du temps</label><input type="text" id="ob-classe" maxlength="20" value="${esc(ob.classe)}" placeholder="Ex. : ${ob.niveau} 3, ${ob.niveau} B, ${ob.niveau.charAt(0)}01">
+      <div class="chips" id="ob-class-sugg">${classSuggest(ob.niveau).map(c => `<button type="button" data-classe="${c}" style="background:var(--surface-2)">${c}</button>`).join("")}</div></div>
+    ${nav(ob.name.trim() && ob.classe.trim())}`;
+  else if (st === "school") h = `${dots}<h1>Trouve ton établissement</h1><p>Recherche dans l'annuaire officiel de l'Éducation nationale : tous les collèges et lycées de France.</p>
+    <div class="field"><label class="label" for="ob-region">Région (facultatif)</label><select id="ob-region"><option value="">Toutes les régions</option>${REGIONS.map(r => `<option ${r === ob.region ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="ob-q">Nom, ville ou code postal</label><input type="search" id="ob-q" value="${esc(ob.q)}" placeholder="Ex. : Jean Moulin Brignoles, ou 83170" autocomplete="off"></div>
+    <div id="ob-results" class="grid" style="gap:8px"></div>
+    ${ob.school && !ob.offline ? `<p class="tip">Sélectionné : <b>${esc(ob.school)}</b></p>` : ""}${nav(ob.school)}`;
   else if (st === "method") h = `${dots}<h1>Comment tu te connectes à Pronote ?</h1><p>Choisis la façon que tu utilises d'habitude.</p>
     <div class="grid" style="gap:8px">${Object.entries(METHODS).map(([k, [i, t, d]]) => `<button class="opt" type="button" data-method="${k}" aria-pressed="${ob.method === k}"><span class="oi">${i}</span><span><b>${t}</b><small>${d}</small></span><span></span></button>`).join("")}</div>${nav(ob.method)}`;
-  else if (st === "ent") h = `${dots}<h1>Choisis ton ENT</h1><p>C'est le site par lequel tu passes pour ouvrir Pronote.</p>
-    <div class="opt-list">${ENTS.map(([n, r]) => `<button class="opt" type="button" data-ent="${esc(n)}" aria-pressed="${ob.ent === n}"><span class="oi">${esc(n[0])}</span><span><b>${esc(n)}</b><small>${esc(r)}</small></span><span></span></button>`).join("")}</div>${nav(ob.ent)}`;
+  else if (st === "ent") {
+    let last = "", list = "";
+    for (const [n, r] of ENTS) { if (r !== last) { list += `<h3 style="margin-top:8px">${esc(r)}</h3>`; last = r; } list += `<button class="opt" type="button" data-ent="${esc(n)}" aria-pressed="${ob.ent === n}"><span class="oi">${esc(n.charAt(0))}</span><span><b>${esc(n)}</b></span><span></span></button>`; }
+    list += `<button class="opt" type="button" data-ent="Autre ENT" aria-pressed="${ob.ent === "Autre ENT"}"><span class="oi">?</span><span><b>Mon ENT n'est pas dans la liste</b><small>Pas de souci, choisis celui-ci</small></span><span></span></button>`;
+    h = `${dots}<h1>Choisis ton ENT</h1><p>C'est le site par lequel tu passes pour ouvrir Pronote. Les ENT sont classés par région, puis par ordre alphabétique.</p>
+    <div class="opt-list">${list}</div>${nav(ob.ent)}`;
+  }
   else if (st === "connect") {
-    const how = ob.method === "ent" ? `Envol t'ouvrira la page de connexion officielle de <b>${esc(ob.ent)}</b>. Tu y tapes ton identifiant et ton mot de passe comme d'habitude : Envol ne les voit jamais, il reçoit seulement l'accès à ton Pronote.`
-      : ob.method === "qr" ? `Ouvre Pronote sur un ordinateur, clique sur l'icône QR code en haut de la page, choisis un code à 4 chiffres, puis scanne le QR code avec ton téléphone.`
-      : `Tu taperas l'identifiant et le mot de passe que ton établissement t'a donnés pour Pronote. Ils serviront uniquement à te connecter à Pronote.`;
-    h = `${dots}<h1>Connexion à ${ob.method === "ent" ? esc(ob.ent) : "Pronote"}</h1>
-    <div class="card" style="gap:10px"><span class="label">Comment ça marchera</span><p>${how}</p></div>
-    <div class="demo-note"><b>Version de démonstration.</b> La connexion à Pronote n'est pas encore branchée : on ne te demande donc aucun identifiant ni mot de passe. Tu vas découvrir Envol avec un emploi du temps et des notes d'exemple.</div>
+    const via = ob.method === "ent" && ob.ent !== "Autre ENT" ? ob.ent : ob.method === "ent" ? "ton ENT" : "Pronote";
+    const how = ob.method === "ent" ? `Envol t'ouvrira la page de connexion officielle de <b>${esc(via)}</b>. Tu y tapes ton identifiant et ton mot de passe comme d'habitude : Envol ne les verra jamais.`
+      : ob.method === "qr" ? `Tu ouvriras Pronote sur un ordinateur, tu cliqueras sur l'icône QR code en haut de la page, tu choisiras un code à 4 chiffres, puis tu scanneras le QR code avec ton téléphone.`
+      : `Tu taperas l'identifiant et le mot de passe que ton établissement t'a donnés pour Pronote.`;
+    h = `${dots}<h1>Connexion à ${esc(via)}</h1>
+    <div class="demo-note"><b>Pas encore disponible.</b> La connexion directe à ton vrai compte Pronote n'est pas branchée dans cette version : Pronote ne propose pas d'accès officiel aux autres applications, et le faire proprement demande un serveur sécurisé. On ne te demande donc aucun identifiant ni mot de passe.</div>
+    <div class="card" style="gap:10px"><span class="label">Comment ça marchera plus tard</span><p>${how}</p></div>
+    <p class="tip">En attendant, tu découvres Envol avec un emploi du temps et des notes d'exemple.</p>
     ${nav(true, "Continuer en démo")}`;
   }
   else if (st === "ai") h = `${dots}<div class="onb-hero"><span class="ai-ico" style="width:80px;height:80px;border-radius:24px"><svg width="40" height="40"><use href="#i-ai"/></svg></span></div>
-    <h1>Voici ton coach IA</h1><p>Il est disponible partout dans Envol, avec le bouton vert « Coach IA ».</p>
+    <h1>Voici ton coach IA</h1><p>Il est disponible partout dans Envol, avec le bouton jaune « Coach IA ».</p>
     <div class="grid" style="gap:10px">
       <div class="opt" style="cursor:default"><span class="oi">1</span><span><b>Me guider</b><small>Des indices, une étape à la fois, jusqu'à ce que tu trouves.</small></span><span></span></div>
       <div class="opt" style="cursor:default"><span class="oi">2</span><span><b>M'expliquer</b><small>La leçon reformulée simplement, avec un exemple.</small></span><span></span></div>
@@ -1660,13 +1725,29 @@ function renderOb() {
     </div>
     <p class="tip">Il ne fait pas tes devoirs à ta place : il t'aide à comprendre pour réussir tout seul.</p>${nav(true, "C'est parti !")}`;
   card.innerHTML = h;
-  const nm = $("#ob-name"); if (nm) { nm.focus(); nm.oninput = () => { ob.name = nm.value; $("[data-ob=next]", card).disabled = !nm.value.trim(); }; nm.onkeydown = e => { if (e.key === "Enter" && nm.value.trim()) obNext(); }; $("#ob-class").onchange = e => ob.classe = e.target.value; }
-  const sq = $("#ob-q"); if (sq) { sq.oninput = () => { ob.q = sq.value; renderOb(); const n = $("#ob-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }; }
+  const next = () => $("[data-ob=next]", card);
+  const nm = $("#ob-name");
+  if (nm) {
+    nm.focus();
+    const check = () => next().disabled = !(ob.name.trim() && ob.classe.trim());
+    nm.oninput = () => { ob.name = nm.value; check(); };
+    $("#ob-classe").oninput = e => { ob.classe = e.target.value; check(); };
+    $("#ob-niveau").onchange = e => { ob.niveau = e.target.value; if (/^[3-6]e/.test(ob.classe)) ob.classe = ob.classe.replace(/^[3-6]e/, ob.niveau); renderOb(); };
+    card.querySelectorAll("[data-classe]").forEach(b => b.onclick = () => { ob.classe = b.dataset.classe; $("#ob-classe").value = ob.classe; check(); });
+    [nm, $("#ob-classe")].forEach(i => i.onkeydown = e => { if (e.key === "Enter" && !next().disabled) obNext(); });
+  }
+  const sq = $("#ob-q");
+  if (sq) {
+    sq.focus();
+    sq.oninput = () => { ob.q = sq.value; runSchoolSearch(); };
+    $("#ob-region").onchange = e => { ob.region = e.target.value; runSchoolSearch(); };
+    if (ob.found && !ob.offline) renderSchoolResults(); else runSchoolSearch();
+  }
 }
 function obNext() {
   const steps = obSteps();
   if (ob.i < steps.length - 1) { ob.i++; renderOb(); $("#onb").scrollTop = 0; return; }
-  store.set("profile", { name: ob.name.trim().slice(0, 30), classe: ob.classe, school: ob.school, method: ob.method, ent: ob.ent });
+  store.set("profile", { name: ob.name.trim().slice(0, 30), niveau: ob.niveau, classe: normClasse(ob.niveau, ob.classe).slice(0, 20), school: ob.school, uai: ob.uai, method: ob.method, ent: ob.ent });
   $("#onb").hidden = true; applyProfile(); location.hash = "#accueil";
   toast(`Bienvenue ${prof().name} !`);
 }
@@ -1674,7 +1755,7 @@ $("#onb").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   if (b.dataset.ob === "next") obNext();
   else if (b.dataset.ob === "back") { ob.i--; renderOb(); }
-  else if (b.dataset.school) { ob.school = b.dataset.school; renderOb(); }
+  else if (b.dataset.school) { ob.school = b.dataset.school; ob.uai = b.dataset.uai; $$("[data-school]", $("#onb")).forEach(x => x.setAttribute("aria-pressed", x === b)); $("[data-ob=next]", $("#onb")).disabled = false; }
   else if (b.dataset.method) { ob.method = b.dataset.method; if (ob.method !== "ent") ob.ent = null; renderOb(); }
   else if (b.dataset.ent) { ob.ent = b.dataset.ent; renderOb(); }
 });
