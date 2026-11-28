@@ -1734,7 +1734,8 @@ function renderOb() {
       <p>Tes identifiants servent une seule fois, pour te connecter. Envol ne garde jamais ton mot de passe : seulement une clé de reconnexion, sur cet appareil.</p>
       <form id="pn-form" class="grid" style="gap:12px" autocomplete="on">
         <div class="field"><label class="label" for="pn-url">Adresse Pronote de ton établissement</label><input type="url" id="pn-url" required value="${esc(guess)}" placeholder="https://…index-education.net/pronote/">
-          <small class="tip">L'adresse de la page où tu te connectes à Pronote d'habitude. Pour beaucoup de collèges, c'est celle proposée ici.</small></div>
+          <small class="tip">L'adresse de la page où tu te connectes à Pronote d'habitude. Pour beaucoup de collèges, c'est celle proposée ici.</small>
+          <small class="tip" id="pn-check" aria-live="polite"></small></div>
         <div class="field"><label class="label" for="pn-user">Identifiant Pronote</label><input type="text" id="pn-user" required autocomplete="username" autocapitalize="off" spellcheck="false"></div>
         <div class="field"><label class="label" for="pn-pass">Mot de passe Pronote</label><input type="password" id="pn-pass" required autocomplete="current-password"></div>
         <p class="tip" id="pn-err" role="alert" style="color:var(--danger);font-weight:700"></p>
@@ -1772,6 +1773,16 @@ function renderOb() {
   const pf = $("#pn-form");
   if (pf) {
     (ob.uai ? $("#pn-user") : $("#pn-url")).focus();
+    const check = async () => {
+      const u = $("#pn-url").value.trim(), out = $("#pn-check"); if (!out || !u) return;
+      out.textContent = "Vérification de l'adresse…"; out.style.color = "";
+      try {
+        const i = await pnCall({ action: "instance", url: u });
+        out.textContent = `Trouvé : ${i.name.trim()}${i.usesENT ? ". Cet établissement passe d'habitude par un ENT : la connexion directe marche seulement s'il l'autorise." : "."}`;
+        out.style.color = i.usesENT ? "var(--warn)" : "var(--green)";
+      } catch (x) { out.textContent = x.message; out.style.color = "var(--danger)"; }
+    };
+    $("#pn-url").addEventListener("change", check); check();
     pf.onsubmit = async e => {
       e.preventDefault();
       const go = $("#pn-go"), err = $("#pn-err");
