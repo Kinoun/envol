@@ -10,6 +10,15 @@
 // - cette fonction ne garde rien entre deux appels.
 import * as pronote from "pawnote";
 
+// Pronote 2026 ends its start-up script with "Start ({...});} catch", where Pawnote 1.6.2 expects
+// "Start ({...})} catch": without that ";" Pawnote can read the session again. Same request as Pawnote's own fetcher.
+const fetcher = async req => {
+  const r = await fetch(req.url.href, { redirect: req.redirect ?? "follow", headers: req.headers ?? {}, method: req.method ?? "GET", body: req.content });
+  let content = await r.text();
+  if (content.includes("Start")) content = content.replace(/(Start\s*\([^)]*\))\s*;\s*\}\s*catch/g, "$1}catch");
+  return { status: r.status, content, headers: r.headers };
+};
+
 const json = (res, status, body) => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -122,7 +131,7 @@ export default async function handler(req, res) {
     if (!/^\d{4}$/.test(String(pin || ""))) return json(res, 400, { error: "Le code doit faire 4 chiffres." });
     if (!/^[\w-]{8,64}$/.test(String(deviceUUID || ""))) return json(res, 400, { error: "Identifiant d'appareil manquant." });
     try {
-      const session = pronote.createSessionHandle();
+      const session = pronote.createSessionHandle(fetcher);
       const refresh = await pronote.loginQrCode(session, { deviceUUID, pin: String(pin), qr: { url: qr.url, jeton: qr.jeton, login: qr.login } });
       const data = await collect(session);
       return json(res, 200, { refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier }, data, syncedAt: new Date().toISOString() });
@@ -139,13 +148,13 @@ export default async function handler(req, res) {
 
   try {
     if (action === "instance") {
-      const info = await pronote.instance(base);
+      const info = await pronote.instance(base, fetcher);
       return json(res, 200, { url: base, name: info.name, version: info.version, usesENT: !!info.casURL });
     }
     if (!/^[\w-]{8,64}$/.test(String(deviceUUID || ""))) return json(res, 400, { error: "Identifiant d'appareil manquant." });
     if (!username || typeof username !== "string") return json(res, 400, { error: "Identifiant manquant." });
 
-    const session = pronote.createSessionHandle();
+    const session = pronote.createSessionHandle(fetcher);
     let refresh;
     if (action === "login") {
       if (!password || typeof password !== "string") return json(res, 400, { error: "Mot de passe manquant." });
@@ -165,7 +174,7 @@ export default async function handler(req, res) {
     const { status, message, code } = explain(e);
     console.error("pronote", action, code); // never logs credentials or tokens
     if (action === "login" && code === "PageUnavailableError")
-      return json(res, 403, { error: "Ton établissement n'autorise pas la connexion directe avec identifiant et mot de passe (il passe sans doute par un ENT). Connecte-toi plutôt avec le QR code Pronote.", code: "DirectLoginDisabled" });
+      return json(res, 403, { error: "La connexion directe avec identifiant et mot de passe n'a pas marché : ton établissement passe peut-être par un ENT. Essaie plutôt avec le QR code Pronote.", code: "DirectLoginDisabled" });
     return json(res, status, { error: message, code });
   }
 }
