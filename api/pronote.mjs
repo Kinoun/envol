@@ -1,6 +1,6 @@
 // Passerelle Pronote d'Envol (fonction serveur Vercel).
 //
-// Elle se connecte à l'instance Pronote de l'élève avec la bibliothèque open source Pawnote,
+// Elle se connecte à l'instance Pronote de l'élève avec Pawnote LTS (@blockshub/pawnote-lts, la version maintenue de Pawnote utilisée par Papillon),
 // récupère ses données et les renvoie au navigateur dans un format simple.
 //
 // Sécurité :
@@ -8,7 +8,7 @@
 // - Pronote renvoie alors un jeton de reconnexion lié à l'appareil ; c'est lui que le navigateur garde
 //   et renvoie ensuite (action "sync"), et il change à chaque connexion ;
 // - cette fonction ne garde rien entre deux appels.
-import * as pronote from "pawnote";
+import * as pronote from "@blockshub/pawnote-lts";
 
 // Pronote 2026 ends its start-up script with "Start ({...});} catch", where Pawnote 1.6.2 expects
 // "Start ({...})} catch": without that ";" Pawnote can read the session again. Same request as Pawnote's own fetcher.
