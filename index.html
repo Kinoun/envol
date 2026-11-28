@@ -519,7 +519,7 @@ button.subj:hover { background: var(--surface-2); }
           <div class="card"><div class="wtitle"><h2>Actualités</h2></div><div class="grid" style="gap:12px" id="home-news"></div></div>
           <div class="grid" style="gap:16px">
             <div class="card"><div class="wtitle"><h2>Absences et retards</h2></div>
-              <div class="vs-grid"><div><b class="num">0</b><small>absence</small></div><div><b class="num">1</b><small>retard</small></div><div><b class="num">2</b><small>encouragements</small></div></div>
+              <div class="vs-grid"><div><b class="num" id="vs-abs">0</b><small>absence</small></div><div><b class="num" id="vs-del">1</b><small>retard</small></div><div><b class="num">2</b><small>encouragements</small></div></div>
               <p class="tip">Pas de punition ce trimestre. Continue comme ça !</p></div>
             <div class="card"><div class="wtitle"><h2>Casier numérique</h2></div><div class="grid" style="gap:10px" id="home-docs"></div></div>
           </div>
@@ -541,7 +541,7 @@ button.subj:hover { background: var(--surface-2); }
       <!-- NOTES -->
       <section data-view="notes" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Mes notes</h1><p>1er trimestre, moyennes sur 20</p></div>
+          <div><h1>Mes notes</h1><p id="notes-period">1er trimestre, moyennes sur 20</p></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
         <div class="card">
@@ -713,7 +713,7 @@ const byFr = (x, y) => COLL.compare(x, y);
 const niveauOf = p => p.niveau || ((p.classe || "").match(/[3-6]e/) || ["4e"])[0];
 
 /* ---------- Example data (fictional student) ---------- */
-const SUBJ = {
+let SUBJ = {
   maths: { n: "Mathématiques", c: "#F2542D", p: "M. Martin" },
   fr: { n: "Français", c: "#2F7DD1", p: "Mme Diallo" },
   ang: { n: "Anglais", c: "#9B51E0", p: "Mme Clarke" },
@@ -726,7 +726,7 @@ const SUBJ = {
 };
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 // [day, start, end, subject, room, flag]
-const LESSONS = [
+let LESSONS = [
   [0,8,9,"maths","B12"],[0,9,10,"fr","A04"],[0,10.25,11.25,"ang","C21"],[0,11.25,12.25,"hg","A08"],[0,13.5,15.5,"eps","Gymnase"],[0,15.5,16.5,"svt","Labo 2"],
   [1,8,9,"pc","Labo 1"],[1,9,10,"maths","B12"],[1,10.25,11.25,"esp","C14"],[1,11.25,12.25,"fr","A04","salle"],[1,13.5,14.5,"hg","A08"],[1,14.5,15.5,"arts","D01"],
   [2,8,9,"fr","A04"],[2,9,10,"ang","C21"],[2,10.25,12.25,"maths","B12"],
@@ -734,7 +734,7 @@ const LESSONS = [
   [4,8,9,"hg","A08"],[4,9,10,"ang","C21"],[4,10.25,11.25,"fr","A04"],[4,11.25,12.25,"maths","B12"],[4,13.5,14.5,"esp","C14"],[4,14.5,15.5,"svt","Labo 2"]
 ];
 // [subject, title, value, outOf, coef, daysAgo, classAvg/20]
-const GRADES = [
+let GRADES = [
   ["maths","Contrôle : fractions",15.5,20,2,3,12.4],["fr","Dictée n°4",14,20,1,4,11.8],["ang","Oral : my holidays",17,20,1,6,13.5],
   ["hg","Évaluation : la Révolution",12,20,2,8,11.2],["svt","TP : la digestion",8,10,1,9,6.9],["pc","Interro : états de la matière",13,20,1,11,12.1],
   ["maths","DM : proportionnalité",18,20,1,13,14.6],["esp","Vocabulario",11,20,1,15,12.8],["fr","Rédaction : le portrait",12.5,20,2,17,11.4],
@@ -742,7 +742,7 @@ const GRADES = [
   ["hg","Croquis : la France urbaine",14,20,1,24,12.5],["svt","Contrôle : respiration",11,20,2,26,11.6],["pc","TP : masse et volume",16,20,1,27,13.3]
 ];
 // [id, subject, dayOffsetFromMonday, text, minutes, kind]  kind: devoir | controle | eval | dm | revision
-const HW = [
+let HW = [
   ["h1","maths",0,"Exercices 12 à 15 page 84 : calculer avec des fractions.",30,"devoir"],
   ["h2","fr",1,"Lire le chapitre 3 de « Le Petit Prince » et noter 3 citations.",40,"devoir"],
   ["h3","ang",2,"Interro sur les verbes irréguliers (be → go) : apprendre la liste.",20,"eval"],
@@ -817,16 +817,19 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---------- Grades math ---------- */
+let REAL_AVG = null; // averages computed by Pronote, when connected
 function subjectAverages() {
+  if (REAL_AVG) return REAL_AVG;
   const out = {};
   for (const [s,, v, on, coef,, ca] of GRADES) {
-    const o = out[s] ||= { sum: 0, w: 0, csum: 0 };
-    o.sum += v / on * 20 * coef; o.w += coef; o.csum += ca * coef;
+    const o = out[s] ||= { sum: 0, w: 0, csum: 0, cw: 0 };
+    o.sum += v / on * 20 * coef; o.w += coef;
+    if (ca != null) { o.csum += ca * coef; o.cw += coef; }
   }
-  return Object.entries(out).map(([s, o]) => ({ s, avg: o.sum / o.w, cls: o.csum / o.w })).sort((a, b) => b.avg - a.avg);
+  return Object.entries(out).filter(([, o]) => o.w > 0).map(([s, o]) => ({ s, avg: o.sum / o.w, cls: o.cw ? o.csum / o.cw : null })).sort((a, b) => b.avg - a.avg);
 }
 const f1 = n => n.toFixed(2).replace(".", ",").replace(/,?0+$/, m => m.startsWith(",") ? "" : m);
-const fmtN = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const fmtN = n => n == null || !Number.isFinite(n) ? "–" : (Math.round(n * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 /* ---------- Home ---------- */
 const prof = () => store.get("profile", null) || { name: "Léa", classe: "4e B" };
@@ -860,6 +863,8 @@ function renderHome() {
   const todo = HW.filter(x => !hwDone()[x[0]]).length;
   const today = LESSONS.filter(l => l[0] === todayIdx && l[5] !== "annule");
   const first = today[0], last = today.at(-1);
+  if (!first) $("#h-sub").textContent = `Pas de cours ${dow > 4 ? "lundi" : "aujourd'hui"}. Tu as ${todo} devoir${todo > 1 ? "s" : ""} en cours.`;
+  else
   $("#h-sub").textContent = dow > 4
     ? `C'est le week-end ! Lundi, tu commences à ${hh(first[1])} avec ${SUBJ[first[3]].n}. Il te reste ${todo} devoir${todo > 1 ? "s" : ""} pour la semaine.`
     : `Aujourd'hui : ${today.length} cours, fin à ${hh(last[2])}. Tu as ${todo} devoir${todo > 1 ? "s" : ""} en cours.`;
@@ -926,7 +931,24 @@ const MONTHS = ["sept.", "oct.", "nov.", "déc.", "janv.", "févr.", "mars", "av
 const MONTHS_L = ["septembre", "octobre", "novembre", "décembre", "janvier", "février", "mars", "avril", "mai", "juin"];
 const curM = (() => { const m = now.getMonth(); return m >= 8 ? m - 8 : m <= 5 ? m + 4 : 9; })();
 const WIG = [0, .35, -.15, .3, -.2, .25, 0, .2, -.15, 0];
+let REAL_GRADES_ALL = null; // every grade of the year, when connected: [subjKey, value/20, coef, Date]
+function realSeries(key) {
+  const vals = [];
+  for (let i = 0; i <= curM; i++) {
+    const y = now.getFullYear() - (now.getMonth() >= 8 ? 0 : 1), m = (8 + i) % 12, yy = y + (8 + i >= 12 ? 1 : 0);
+    const end = new Date(yy, m + 1, 1);
+    const by = {};
+    for (const [k, v20, c, d] of REAL_GRADES_ALL) if (d < end && (key === "gen" || k === key)) { const o = by[k] ||= { s: 0, w: 0 }; o.s += v20 * c; o.w += c; }
+    const subj = Object.values(by).filter(o => o.w);
+    vals.push(subj.length ? subj.reduce((a, o) => a + o.s / o.w, 0) / subj.length : null);
+  }
+  const first = vals.find(v => v != null);
+  if (first == null) return [REAL_OVERALL ?? 10];
+  let last = first;
+  return vals.map(v => (last = v ?? last));
+}
 function yearSeries(key) {
+  if (REAL_GRADES_ALL) { const r = realSeries(key); if (key === "gen" && REAL_OVERALL != null) r[r.length - 1] = REAL_OVERALL; return r; }
   const av = subjectAverages();
   let final, slope, seed;
   if (key === "gen") { final = av.reduce((a, x) => a + x.avg, 0) / av.length; slope = .65; seed = 0; }
@@ -982,16 +1004,16 @@ function lessonRow([d, s, e, sub, room, flag]) {
 }
 function gradeRow([s, t, v, on, coef, ago, ca]) {
   const S = SUBJ[s]; const d = new Date(now); d.setDate(now.getDate() - ago);
-  const good = v / on * 20 >= ca;
+  const good = ca == null ? v / on >= .5 : v / on * 20 >= ca;
   return `<div class="grade" data-subj="${s}" role="button" tabindex="0"><div class="val num" style="color:${good ? "var(--green)" : "var(--warn)"}">${fmtN(v)}<small style="display:block;font-size:.7rem;color:var(--muted)">/${on}</small></div>
     <div style="min-width:0"><b>${S.n}</b><br><small>${t}, coef ${coef}, ${fmtShort(d)}</small></div>
-    <small class="num" style="text-align:right">Classe<br><b style="color:var(--fg)">${fmtN(ca * on / 20)}</b></small></div>`;
+    <small class="num" style="text-align:right">Classe<br><b style="color:var(--fg)">${fmtN(ca == null ? null : ca * on / 20)}</b></small></div>`;
 }
 
 /* ---------- Timetable ---------- */
 function renderTT() {
   $("#edt-sub").textContent = `Semaine du ${fmtShort(dayDate(0))} au ${fmtShort(dayDate(4))}`;
-  const H0 = 8, H1 = 17, PX = 64, hgt = (H1 - H0) * PX;
+  const H0 = Math.min(8, ...LESSONS.map(l => Math.floor(l[1]))), H1 = Math.max(17, ...LESSONS.map(l => Math.ceil(l[2]))), PX = 64, hgt = (H1 - H0) * PX;
   let html = `<div></div>` + DAYS.map((d, i) => `<div class="day-h ${i === todayIdx && dow <= 4 ? "today" : ""}">${d} <small style="color:var(--muted)">${dayDate(i).getDate()}</small></div>`).join("");
   html += `<div class="hours" style="height:${hgt}px">${Array.from({ length: H1 - H0 + 1 }, (_, i) => `<span style="top:${i * PX}px">${H0 + i}h</span>`).join("")}</div>`;
   for (let d = 0; d < 5; d++) {
@@ -1011,13 +1033,13 @@ function renderTT() {
 function renderNotes() {
   const av = subjectAverages();
   const gen = av.reduce((a, x) => a + x.avg, 0) / av.length;
-  const cls = av.reduce((a, x) => a + x.cls, 0) / av.length;
+  const withCls = av.filter(x => x.cls != null), cls = withCls.length ? withCls.reduce((a, x) => a + x.cls, 0) / withCls.length : null;
   $("#avg-gen").innerHTML = `${fmtN(gen)}<span>/20</span>`;
   $("#avg-class").textContent = fmtN(cls);
   $("#subj-list").innerHTML = av.map(({ s, avg, cls }) => {
     const S = SUBJ[s];
     return `<button type="button" class="subj" data-subj="${s}" aria-label="Voir toutes les notes de ${S.n}"><div class="name"><span class="dot" style="background:${S.c}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${S.n}</span></div>
-      <div class="meter" aria-label="Moyenne ${fmtN(avg)} sur 20, classe ${fmtN(cls)}"><i style="width:${avg * 5}%;background:${S.c}"></i><b style="left:${cls * 5}%"></b></div>
+      <div class="meter" aria-label="Moyenne ${fmtN(avg)} sur 20, classe ${fmtN(cls)}"><i style="width:${avg * 5}%;background:${S.c}"></i>${cls == null ? "" : `<b style="left:${cls * 5}%"></b>`}</div>
       <div class="score num">${fmtN(avg)} <span class="chev">›</span></div></button>`;
   }).join("");
   $("#grade-list").innerHTML = GRADES.slice(0, 8).map(gradeRow).join("");
@@ -1040,10 +1062,10 @@ function openSubject(sub) {
     <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:end">
       <div><span class="label">Ta moyenne</span><div class="avg-big num">${fmtN(a.avg)}<span>/20</span></div></div>
       <div><span class="label">Classe</span><div class="num" style="font-weight:800;font-size:1.3rem">${fmtN(a.cls)}</div></div>
-      <span class="chip" style="background:${a.avg >= a.cls ? "var(--green-soft)" : "var(--accent-soft)"};color:${a.avg >= a.cls ? "var(--green)" : "var(--warn)"}">${a.avg >= a.cls ? "Au-dessus" : "En dessous"} de la classe (${a.avg >= a.cls ? "+" : "−"}${fmtN(Math.abs(a.avg - a.cls))})</span>
+      ${a.cls == null ? "" : `<span class="chip" style="background:${a.avg >= a.cls ? "var(--green-soft)" : "var(--accent-soft)"};color:${a.avg >= a.cls ? "var(--green)" : "var(--warn)"}">${a.avg >= a.cls ? "Au-dessus" : "En dessous"} de la classe (${a.avg >= a.cls ? "+" : "−"}${fmtN(Math.abs(a.avg - a.cls))})</span>`}
     </div>
-    <div class="gradelist">${list.map(([, t, v, on, coef, ago, ca]) => { const d = new Date(now); d.setDate(now.getDate() - ago); const good = v / on * 20 >= ca;
-      return `<div class="grade" style="grid-template-columns:64px minmax(0,1fr) auto"><div class="val num" style="color:${good ? "var(--green)" : "var(--warn)"}">${fmtN(v)}<small style="display:block;font-size:.7rem;color:var(--muted)">/${on}</small></div><div style="min-width:0"><b>${t}</b><br><small>${fmtShort(d)}, coef ${coef}${on !== 20 ? `, soit ${fmtN(v / on * 20)}/20` : ""}</small></div><small class="num" style="text-align:right">Classe<br><b style="color:var(--fg)">${fmtN(ca * on / 20)}</b></small></div>`; }).join("")}</div>
+    <div class="gradelist">${list.map(([, t, v, on, coef, ago, ca]) => { const d = new Date(now); d.setDate(now.getDate() - ago); const good = ca == null ? v / on >= .5 : v / on * 20 >= ca;
+      return `<div class="grade" style="grid-template-columns:64px minmax(0,1fr) auto"><div class="val num" style="color:${good ? "var(--green)" : "var(--warn)"}">${fmtN(v)}<small style="display:block;font-size:.7rem;color:var(--muted)">/${on}</small></div><div style="min-width:0"><b>${t}</b><br><small>${fmtShort(d)}, coef ${coef}${on !== 20 ? `, soit ${fmtN(v / on * 20)}/20` : ""}</small></div><small class="num" style="text-align:right">Classe<br><b style="color:var(--fg)">${fmtN(ca == null ? null : ca * on / 20)}</b></small></div>`; }).join("")}</div>
     <div class="calc-box"><span class="label">Comment ta moyenne est calculée</span><p style="margin-top:6px">Chaque note est ramenée sur 20, multipliée par son coefficient, puis on divise par la somme des coefficients.</p><p style="margin-top:6px"><code>(${terms}) ÷ ${wsum} = ${fmtN(a.avg)}</code></p></div>
     <div class="row"><button class="btn green" type="button" data-subj-ai="${sub}"><svg width="18" height="18"><use href="#i-ai"/></svg>Progresser avec l'IA</button><button class="btn ghost" type="button" data-subj-evo="${sub}">Voir l'évolution</button></div>`;
   $("#sheet").hidden = false; $("[data-close]", $("#sheet")).focus();
@@ -1715,15 +1737,26 @@ function renderOb() {
     <div class="opt-list">${list}</div>${nav(ob.ent)}`;
   }
   else if (st === "connect") {
-    const via = ob.method === "ent" && ob.ent !== "Autre ENT" ? ob.ent : ob.method === "ent" ? "ton ENT" : "Pronote";
-    const how = ob.method === "ent" ? `Envol t'ouvrira la page de connexion officielle de <b>${esc(via)}</b>. Tu y tapes ton identifiant et ton mot de passe comme d'habitude : Envol ne les verra jamais.`
-      : ob.method === "qr" ? `Tu ouvriras Pronote sur un ordinateur, tu cliqueras sur l'icône QR code en haut de la page, tu choisiras un code à 4 chiffres, puis tu scanneras le QR code avec ton téléphone.`
-      : `Tu taperas l'identifiant et le mot de passe que ton établissement t'a donnés pour Pronote.`;
-    h = `${dots}<h1>Connexion à ${esc(via)}</h1>
-    <div class="demo-note"><b>Pas encore disponible.</b> La connexion directe à ton vrai compte Pronote n'est pas branchée dans cette version : Pronote ne propose pas d'accès officiel aux autres applications, et le faire proprement demande un serveur sécurisé. On ne te demande donc aucun identifiant ni mot de passe.</div>
-    <div class="card" style="gap:10px"><span class="label">Comment ça marchera plus tard</span><p>${how}</p></div>
-    <p class="tip">En attendant, tu découvres Envol avec un emploi du temps et des notes d'exemple.</p>
-    ${nav(true, "Continuer en démo")}`;
+    if (ob.method === "pronote") {
+      const guess = ob.pnUrl || (ob.uai ? `https://${ob.uai.toLowerCase()}.index-education.net/pronote/` : "");
+      h = `${dots}<h1>Connexion à Pronote</h1>
+      <p>Tes identifiants servent une seule fois, pour te connecter. Envol ne garde jamais ton mot de passe : seulement une clé de reconnexion, sur cet appareil.</p>
+      <form id="pn-form" class="grid" style="gap:12px" autocomplete="on">
+        <div class="field"><label class="label" for="pn-url">Adresse Pronote de ton établissement</label><input type="url" id="pn-url" required value="${esc(guess)}" placeholder="https://…index-education.net/pronote/">
+          <small class="tip">L'adresse de la page où tu te connectes à Pronote d'habitude. Pour beaucoup de collèges, c'est celle proposée ici.</small></div>
+        <div class="field"><label class="label" for="pn-user">Identifiant Pronote</label><input type="text" id="pn-user" required autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><label class="label" for="pn-pass">Mot de passe Pronote</label><input type="password" id="pn-pass" required autocomplete="current-password"></div>
+        <p class="tip" id="pn-err" role="alert" style="color:var(--danger);font-weight:700"></p>
+        <div class="onb-nav"><button class="btn ghost" type="button" data-ob="back">Retour</button><button class="btn" type="submit" id="pn-go">Se connecter</button></div>
+      </form>
+      <button class="btn ghost small" type="button" data-ob="next" style="justify-self:center">Continuer sans me connecter (démo)</button>`;
+    } else {
+      const what = ob.method === "qr" ? "le QR code Pronote" : `ton ENT${ob.ent && ob.ent !== "Autre ENT" ? ` (${esc(ob.ent)})` : ""}`;
+      h = `${dots}<h1>Connexion à Pronote</h1>
+      <div class="demo-note"><b>Pas encore disponible avec ${what}.</b> Envol sait déjà se connecter avec ton identifiant et ton mot de passe Pronote. Beaucoup d'établissements les acceptent même si tu passes d'habitude par l'ENT.</div>
+      <button class="btn" type="button" data-method-switch="pronote">Essayer avec mes identifiants Pronote</button>
+      ${nav(true, "Continuer en démo")}`;
+    }
   }
   else if (st === "ai") h = `${dots}<div class="onb-hero"><span class="ai-ico" style="width:80px;height:80px;border-radius:24px"><svg width="40" height="40"><use href="#i-ai"/></svg></span></div>
     <h1>Voici ton coach IA</h1><p>Il est disponible partout dans Envol, avec le bouton jaune « Coach IA ».</p>
@@ -1745,6 +1778,24 @@ function renderOb() {
     card.querySelectorAll("[data-classe]").forEach(b => b.onclick = () => { ob.classe = b.dataset.classe; $("#ob-classe").value = ob.classe; check(); });
     [nm, $("#ob-classe")].forEach(i => i.onkeydown = e => { if (e.key === "Enter" && !next().disabled) obNext(); });
   }
+  const pf = $("#pn-form");
+  if (pf) {
+    (ob.uai ? $("#pn-user") : $("#pn-url")).focus();
+    pf.onsubmit = async e => {
+      e.preventDefault();
+      const go = $("#pn-go"), err = $("#pn-err");
+      ob.pnUrl = $("#pn-url").value.trim();
+      go.disabled = true; go.textContent = "Connexion…"; err.textContent = "";
+      try {
+        const d = await pronoteLogin(ob.pnUrl, $("#pn-user").value.trim(), $("#pn-pass").value);
+        $("#pn-pass").value = "";
+        if (!ob.name.trim() && d.data?.student?.name) ob.name = d.data.student.name.split(" ").pop();
+        if (d.data?.student?.establishment) ob.school = d.data.student.establishment;
+        toast("Connecté à Pronote !");
+        obNext();
+      } catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Se connecter"; }
+    };
+  }
   const sq = $("#ob-q");
   if (sq) {
     sq.focus();
@@ -1758,6 +1809,7 @@ function obNext() {
   if (ob.i < steps.length - 1) { ob.i++; renderOb(); $("#onb").scrollTop = 0; return; }
   store.set("profile", { name: ob.name.trim().slice(0, 30), niveau: ob.niveau, classe: normClasse(ob.niveau, ob.classe).slice(0, 20), school: ob.school, uai: ob.uai, method: ob.method, ent: ob.ent });
   $("#onb").hidden = true; applyProfile(); location.hash = "#accueil";
+  const cached = store.get("pronote.data", null); if (cached && store.get("pronote", null)) applyReal(cached.data, cached.syncedAt);
   toast(`Bienvenue ${prof().name} !`);
 }
 $("#onb").addEventListener("click", e => {
@@ -1766,9 +1818,10 @@ $("#onb").addEventListener("click", e => {
   else if (b.dataset.ob === "back") { ob.i--; renderOb(); }
   else if (b.dataset.school) { ob.school = b.dataset.school; ob.uai = b.dataset.uai; $$("[data-school]", $("#onb")).forEach(x => x.setAttribute("aria-pressed", x === b)); $("[data-ob=next]", $("#onb")).disabled = false; }
   else if (b.dataset.method) { ob.method = b.dataset.method; if (ob.method !== "ent") ob.ent = null; renderOb(); }
+  else if (b.dataset.methodSwitch) { ob.method = b.dataset.methodSwitch; ob.i = obSteps().indexOf("connect"); renderOb(); }
   else if (b.dataset.ent) { ob.ent = b.dataset.ent; renderOb(); }
 });
-document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) { try { localStorage.removeItem("envol.profile"); } catch {} showOnboarding(); } });
+document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) { try { ["envol.profile", "envol.pronote", "envol.pronote.data"].forEach(k => localStorage.removeItem(k)); } catch {} location.reload(); } });
 function applyProfile() {
   const p = prof();
   $("#side-name").textContent = `${p.name}, ${p.classe}`;
@@ -1776,9 +1829,99 @@ function applyProfile() {
   renderHome(); renderMail(); resetChat();
 }
 
+/* ---------- Pronote: real data through the /api/pronote gateway (Vercel) ---------- */
+const PN_API = "/api/pronote";
+const deviceId = () => { let d = store.get("device", null); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("device", d); } return d; };
+async function pnCall(payload) {
+  let r;
+  try { r = await fetch(PN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); }
+  catch { throw Object.assign(new Error("Impossible de joindre la passerelle Pronote. La connexion marche sur le site envol-seven.vercel.app."), { status: 0 }); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 404 ? "La passerelle Pronote n'existe pas ici. Utilise le site envol-seven.vercel.app." : "La connexion à Pronote a échoué.")), { status: r.status });
+  return d;
+}
+function savePronote(d) {
+  const c = store.get("pronote", {}) || {};
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID: c.deviceUUID || deviceId() });
+  store.set("pronote.data", { data: d.data, syncedAt: d.syncedAt });
+  applyReal(d.data, d.syncedAt);
+}
+async function pronoteLogin(url, username, password) {
+  if (!url || !username || !password) throw new Error("Remplis l'adresse, l'identifiant et le mot de passe.");
+  const deviceUUID = deviceId();
+  const d = await pnCall({ action: "login", url, username, password, deviceUUID });
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID });
+  savePronote(d);
+  return d;
+}
+let syncing = false;
+async function pronoteSync(manual) {
+  const c = store.get("pronote", null); if (!c || syncing) return;
+  syncing = true; setSyncLabel("Mise à jour depuis Pronote…");
+  try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, deviceUUID: c.deviceUUID })); if (manual) toast("Données Pronote à jour"); }
+  catch (e) {
+    setSyncLabel();
+    if (e.status === 401) toast("Ta connexion Pronote a expiré : déconnecte-toi puis reconnecte-toi.");
+    else if (manual) toast(e.message);
+  } finally { syncing = false; }
+}
+function setSyncLabel(text) {
+  const c = store.get("pronote.data", null), t = c ? new Date(c.syncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
+  $$("[data-view=edt] .sample-tag, [data-view=notes] .sample-tag, [data-view=devoirs] .sample-tag").forEach(el => {
+    el.textContent = text || `Pronote, à jour à ${t}`; el.style.borderStyle = "solid"; el.style.cursor = "pointer"; el.title = "Mettre à jour depuis Pronote";
+    el.onclick = () => pronoteSync(true);
+  });
+}
+const PN_PALETTE = ["#E0533D", "#2F7DD1", "#9B51E0", "#C98A00", "#138A6B", "#0E9AA7", "#D9467A", "#6B8E23", "#8D6E63", "#5A6383"];
+const pnKey = n => "p_" + String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_");
+const pnName = n => { n = String(n || "Cours").trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : n; };
+const pnKind = t => /contr[ôo]le|\bDS\b|devoir surveill|devoir sur table/i.test(t) ? "controle" : /[ée]valuation|interro/i.test(t) ? "eval" : /\bDM\b|devoir maison|à rendre|a rendre/i.test(t) ? "dm" : /r[ée]vis/i.test(t) ? "revision" : "devoir";
+const dayIdx = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - monday) / 864e5); };
+let REAL_OVERALL = null;
+function applyReal(data, syncedAt) {
+  if (!data) return;
+  SUBJ = {};
+  const add = (name, color) => { const k = pnKey(name); if (!SUBJ[k]) SUBJ[k] = { n: pnName(name), c: color || PN_PALETTE[Object.keys(SUBJ).length % PN_PALETTE.length], p: "" }; return k; };
+  // timetable of the week shown (this week, or next week on weekends)
+  LESSONS = [];
+  const tests = [];
+  for (const l of data.lessons || []) {
+    const st = new Date(l.start), en = new Date(l.end), d = dayIdx(st), k = add(l.subject, l.color);
+    if (!SUBJ[k].p && l.teachers?.[0]) SUBJ[k].p = l.teachers[0];
+    if (d < 0 || d > 4) continue;
+    LESSONS.push([d, st.getHours() + st.getMinutes() / 60, en.getHours() + en.getMinutes() / 60, k, (l.rooms || []).join(", ") || "", l.canceled ? "annule" : ""]);
+    if (l.test && !l.canceled) tests.push([d, k]);
+  }
+  LESSONS.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // homework
+  const done = hwDone();
+  HW = (data.assignments || []).map(a => { const k = add(a.subject, a.color); if (a.done) done[a.id] = true; return [a.id, k, dayIdx(a.due), a.text || "(sans consigne)", a.minutes || 20, pnKind(a.text)]; });
+  for (const [d, k] of tests) if (!HW.some(h => h[2] === d && h[1] === k && KINDS[h[5]])) HW.push(["test_" + d + k, k, d, `Contrôle prévu en ${SUBJ[k].n} (indiqué dans l'emploi du temps).`, 30, "controle"]);
+  store.set("hw", done);
+  // grades: current period, plus the whole year for the chart
+  const periods = data.periods || [];
+  const cur = periods.find(p => p.isDefault && p.grades.length) || [...periods].reverse().find(p => p.grades.length) || periods.find(p => p.isDefault) || periods[0];
+  const to20 = (v, on) => v == null ? null : v / (on || 20) * 20;
+  GRADES = (cur?.grades || []).map(g => [add(g.subject), g.title, g.value, g.outOf, g.coef, Math.max(0, Math.round((now - new Date(g.date)) / 864e5)), to20(g.classAvg, g.outOf)]).sort((a, b) => a[5] - b[5]);
+  REAL_AVG = (cur?.subjects || []).filter(x => x.student != null).map(x => ({ s: add(x.name, x.color), avg: to20(x.student, x.outOf), cls: to20(x.classAvg, x.outOf) })).sort((a, b) => b.avg - a.avg);
+  if (!REAL_AVG.length) REAL_AVG = null;
+  REAL_OVERALL = cur?.overall ?? (REAL_AVG ? REAL_AVG.reduce((t, x) => t + x.avg, 0) / REAL_AVG.length : null);
+  REAL_GRADES_ALL = periods.flatMap(p => p.grades).filter(g => !g.isBonus && !g.isOptional).map(g => [add(g.subject), g.value / (g.outOf || 20) * 20, g.coef || 1, new Date(g.date)]);
+  $("#notes-period").textContent = `${cur ? cur.name : "Notes"}, moyennes sur 20, données Pronote`;
+  $("#vs-abs").textContent = data.absences ?? 0; $("#vs-del").textContent = data.delays ?? 0;
+  // profile: class and school from Pronote
+  const p = store.get("profile", null);
+  if (p) { if (data.student?.className) p.classe = data.student.className; if (data.student?.establishment) p.school = data.student.establishment; store.set("profile", p); }
+  $("#evo-subj").innerHTML = "";
+  renderTT(); renderNotes(); renderHW(); renderHome();
+  if (p) { $("#side-name").textContent = `${p.name}, ${p.classe}`; $("#side-school").textContent = `${p.school || ""}, Pronote connecté`; }
+  setSyncLabel();
+}
+
 /* ---------- Boot ---------- */
 renderXP(); renderTT(); renderNotes(); renderHW(); applyProfile(); route();
 if (!store.get("profile", null)) showOnboarding();
+else if (store.get("pronote", null)) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); pronoteSync(); }
 (async () => {
   try { sample = await window.claude?.use?.("sample") ?? null; } catch { sample = null; }
   sampleReady = true;
