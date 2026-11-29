@@ -1769,15 +1769,16 @@ function renderOb() {
   }
   else if (st === "connect") {
     if (ob.method === "pronote") {
-      const guess = ob.pnUrl || (ob.uai ? `https://${ob.uai.toLowerCase()}.index-education.net/pronote/` : "");
+      const guess = ob.pnUrl || store.get("pronote.remember", {}).url || (ob.uai ? `https://${ob.uai.toLowerCase()}.index-education.net/pronote/` : "");
       h = `${dots}<h1>Connexion à Pronote</h1>
       <p>Tes identifiants servent une seule fois, pour te connecter. Envol ne garde jamais ton mot de passe : seulement une clé de reconnexion, sur cet appareil.</p>
       <form id="pn-form" class="grid" style="gap:12px" autocomplete="on">
         <div class="field"><label class="label" for="pn-url">Adresse Pronote de ton établissement</label><input type="url" id="pn-url" required value="${esc(guess)}" placeholder="https://…index-education.net/pronote/">
           <small class="tip">L'adresse de la page où tu te connectes à Pronote d'habitude. Pour beaucoup de collèges, c'est celle proposée ici.</small>
           <small class="tip" id="pn-check" aria-live="polite"></small></div>
-        <div class="field"><label class="label" for="pn-user">Identifiant Pronote</label><input type="text" id="pn-user" required autocomplete="username" autocapitalize="off" spellcheck="false"></div>
-        <div class="field"><label class="label" for="pn-pass">Mot de passe Pronote</label><input type="password" id="pn-pass" required autocomplete="current-password"></div>
+        <div class="field"><label class="label" for="pn-user">Identifiant Pronote</label><input type="text" id="pn-user" name="username" required autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(store.get("pronote.remember", {}).username || "")}"></div>
+        <div class="field"><label class="label" for="pn-pass">Mot de passe Pronote</label><input type="password" id="pn-pass" name="password" required autocomplete="current-password">
+          <small class="tip">Ton navigateur peut retenir ton mot de passe : accepte quand il te le propose.</small></div>
         <p class="tip" id="pn-err" role="alert" style="color:var(--danger);font-weight:700"></p>
         <div class="onb-nav"><button class="btn ghost" type="button" data-ob="back">Retour</button><button class="btn" type="submit" id="pn-go">Se connecter</button></div>
       </form>
@@ -1883,6 +1884,7 @@ function renderOb() {
       go.disabled = true; go.textContent = "Connexion…"; err.textContent = "";
       try {
         const d = await pronoteLogin(ob.pnUrl, $("#pn-user").value.trim(), $("#pn-pass").value);
+        store.set("pronote.remember", { url: ob.pnUrl, username: $("#pn-user").value.trim(), method: "pronote" });
         $("#pn-pass").value = "";
         if (!ob.name.trim() && d.data?.student?.name) ob.name = d.data.student.name.split(" ").pop();
         if (d.data?.student?.establishment) ob.school = d.data.student.establishment;
@@ -2027,7 +2029,7 @@ function showExpired() {
 function reconnectPronote() {
   const p = prof();
   showOnboarding();
-  Object.assign(ob, { name: p.name || "", niveau: p.niveau || niveauOf(p), classe: p.classe || "", school: p.school || null, uai: p.uai || null, method: "qr" });
+  Object.assign(ob, { name: p.name || "", niveau: p.niveau || niveauOf(p), classe: p.classe || "", school: p.school || null, uai: p.uai || null, method: store.get("pronote.remember", {}).method || "qr" });
   ob.i = obSteps().indexOf("connect");
   renderOb();
 }
