@@ -423,6 +423,11 @@ button.subj:hover { background: var(--surface-2); }
 }
 .mobile-brand { display: none; align-items: center; justify-content: space-between; gap: 10px; }
 /* Home: two columns under the coach, homework first */
+body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body[data-role=prof] [data-v=jeux], body[data-role=parent] [data-v=jeux] { display: none !important; }
+.child-pick { display: flex; gap: 8px; align-items: center; margin: 2px 0 4px; }
+.child-pick[hidden] { display: none; }
+.child-pick select { font: inherit; font-weight: 700; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+#prof-form select, #prof-form input, #prof-form textarea { font: inherit; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .tile { display: grid; gap: 2px; align-content: start; min-height: 92px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; min-width: 0; transition: background-color .2s, border-color .2s; }
 .tile svg { width: 22px; height: 22px; color: var(--accent); margin-bottom: 6px; }
@@ -516,20 +521,21 @@ button.subj:hover { background: var(--surface-2); }
         <nav class="tiles" aria-label="Accès rapide">
           <a class="tile" href="#vie" style="--t:#FF8A4C;--t2:#FF4E50"><span class="emo" aria-hidden="true">🍽️</span><b>Cantine</b><small id="t-menu"></small></a>
           <a class="tile" href="#vie" style="--t:#36C5FF;--t2:#3D6BFF"><span class="emo" aria-hidden="true">📰</span><b>Actualités</b><small id="t-news"></small></a>
-          <a class="tile" href="#vie" style="--t:#2EDB8F;--t2:#0FA89A"><span class="emo" aria-hidden="true">🙋</span><b>Absences</b><small id="t-abs"></small></a>
+          <a class="tile not-prof" href="#vie" style="--t:#2EDB8F;--t2:#0FA89A"><span class="emo" aria-hidden="true">🙋</span><b>Absences</b><small id="t-abs"></small></a>
           <a class="tile" href="#messages" style="--t:#FF7EB6;--t2:#FF3D7F"><span class="emo" aria-hidden="true">💬</span><b>Messagerie</b><small id="home-unread"></small></a>
           <a class="tile dark-ink" href="#vie" style="--t:#FFE04D;--t2:#FFA51F"><span class="emo" aria-hidden="true">📅</span><b>Agenda</b><small id="t-event"></small></a>
           <a class="tile ai" href="#coach"><span class="emo" aria-hidden="true">✨</span><b>Coach IA</b><small>Aide aux devoirs</small></a>
-          <a class="tile" href="#jeux" style="--t:#22E0C8;--t2:#0E9BE9"><span class="emo" aria-hidden="true">🎮</span><b>Jeux</b><small>Réviser en jouant</small></a>
+          <a class="tile not-prof not-parent" href="#jeux" style="--t:#22E0C8;--t2:#0E9BE9"><span class="emo" aria-hidden="true">🎮</span><b>Jeux</b><small>Réviser en jouant</small></a>
         </nav>
 
         <div class="hero">
           <div style="min-width:0">
             <p class="hero-date" id="h-date"></p>
+            <div class="only-parent child-pick" hidden><label class="label" for="child-sel">Enfant suivi</label><select id="child-sel"></select></div>
             <h1 id="h-title">Bonjour</h1>
             <p class="sum" id="h-sub"></p>
           </div>
-          <div class="hero-avg">
+          <div class="hero-avg not-prof">
             <span class="label">🏆 Moyenne générale</span>
             <a class="avg-mark num" href="#notes"><span id="hs-avg"></span><small>/20</small></a>
             <a href="#notes" id="hs-ecg" aria-label="Voir ta moyenne note après note" style="display:block;width:100%;max-width:230px"></a>
@@ -549,11 +555,25 @@ button.subj:hover { background: var(--surface-2); }
             <p class="tip" id="home-next-day"></p>
             <div class="grid" style="gap:6px" id="home-next"></div>
           </div>
-          <div class="card">
+          <div class="card only-prof" hidden>
+            <div class="wtitle"><h2>🧑‍🏫 Mes classes</h2><a class="btn small ghost" href="#edt">Emploi du temps</a></div>
+            <div class="grid" style="gap:6px" id="home-classes"></div>
+          </div>
+          <div class="card only-prof" hidden>
+            <div class="wtitle"><h2>✍️ Devoir ou observation</h2></div>
+            <form class="grid" style="gap:8px" id="prof-form">
+              <div class="row" style="gap:8px"><select id="pf-type" aria-label="Type"><option value="devoir">Devoir à donner</option><option value="obs">Observation sur un élève</option></select><input id="pf-classe" list="pf-classes" placeholder="Classe" aria-label="Classe" style="flex:1;min-width:90px"><datalist id="pf-classes"></datalist></div>
+              <input id="pf-date" type="date" aria-label="Pour le">
+              <textarea id="pf-text" rows="4" placeholder="Consigne, ou observation" aria-label="Texte"></textarea>
+              <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn green small" type="button" id="pf-ai">✨ Améliorer avec l'IA</button><button class="btn small" type="button" id="pf-copy">📋 Copier</button><a class="btn small ghost" id="pf-open" target="_blank" rel="noopener">Ouvrir Pronote</a></div>
+              <p class="tip">Envol ne peut pas encore écrire directement dans Pronote : prépare ton texte ici, copie-le, puis colle-le dans le cahier de textes ou le carnet de Pronote.</p>
+            </form>
+          </div>
+          <div class="card not-prof">
             <div class="wtitle"><h2>📝 Devoirs</h2><a class="btn small ghost" href="#devoirs">Tous</a></div>
             <div class="daygroup" id="home-hw"></div>
           </div>
-          <div class="card">
+          <div class="card not-prof">
             <div class="wtitle"><h2>📊 Notes</h2><a class="btn small ghost" href="#notes">Toutes</a></div>
             <div class="grid" style="gap:6px" id="home-grades"></div>
           </div>
@@ -780,7 +800,7 @@ const store = {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const COLL = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 const byFr = (x, y) => COLL.compare(x, y);
-const niveauOf = p => p.niveau || ((p.classe || "").match(/[3-6]e/) || ["4e"])[0];
+const niveauOf = p => p.niveau || ((p.classe || "").match(/^(?:[3-6]e|2de|1re|Tle)/) || ["4e"])[0];
 
 /* ---------- Example data (fictional student) ---------- */
 let SUBJ = {
@@ -1008,7 +1028,49 @@ function renderHome() {
   $("#home-lesson").innerHTML = `<span class="chip" style="background:color-mix(in srgb, ${L.c} 16%, transparent);color:${L.c};justify-self:start">${L.n}</span><b>${LAST_LESSON.t}</b><p class="tip">${LAST_LESSON.d}</p><button class="btn small green" type="button" id="lesson-ai" style="justify-self:start">Réviser ce cours avec l'IA</button>`;
   $("#home-lesson").style.cssText = "display:grid;gap:8px";
   $("#streak").textContent = STREAK;
+  const role = roleOf(p);
+  if (role === "prof") {
+    $("#h-sub").textContent = !first ? `Pas de cours ${dow > 4 ? "lundi" : "aujourd'hui"}.` : `${dow > 4 ? "Lundi" : "Aujourd'hui"} : ${today.length} cours, de ${hh(first[1])} à ${hh(last[2])}.`;
+    $("#h-date").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    renderClasses();
+  } else if (role === "parent") {
+    const kid = PN_ACCOUNT?.children?.[PN_ACCOUNT.child]?.name?.split(" ").slice(1).join(" ") || "votre enfant";
+    $("#h-sub").textContent = $("#h-sub").textContent.replace(/^C'est le week-end !/, "C'est le week-end !").replace(/\btu commences\b/g, `${kid} commence`).replace(/\bTu as\b/g, `${kid} a`).replace(/\bIl te reste\b/g, "Il reste");
+    $("#h-date").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  }
 }
+let PN_ACCOUNT = null;
+function renderChildPick() {
+  const kids = PN_ACCOUNT?.children || [], sel = $("#child-sel"), box = sel.closest(".child-pick");
+  box.hidden = roleOf(prof()) !== "parent" || !kids.length;
+  sel.innerHTML = kids.map((k, i) => `<option value="${i}" ${i === PN_ACCOUNT.child ? "selected" : ""}>${esc(k.name)}${k.className ? ` (${esc(k.className)})` : ""}</option>`).join("");
+  sel.disabled = kids.length < 2;
+}
+$("#child-sel").addEventListener("change", e => { store.set("pronote.child", +e.target.value); toast("Chargement des données de cet enfant…"); pronoteSync(true); });
+// Teacher: classes and groups from the Pronote timetable
+function renderClasses() {
+  const by = {};
+  for (const l of REAL_LESSONS_ALL || []) if (l.kind === "lesson" && !l.canceled) {
+    const g = (l.groups || []).join(", ") || "Sans classe", k = g + "|" + l._k, o = by[k] ||= { g, s: l._k, n: 0, next: null };
+    const d = new Date(l.start), w = dayIdx(l.start);
+    if (w >= 0 && w <= 6) o.n += (new Date(l.end) - d) / 36e5;
+    if (d > now && (!o.next || d < o.next)) o.next = d;
+  }
+  const list = Object.values(by).sort((a, b) => (a.next || 9e15) - (b.next || 9e15));
+  $("#home-classes").innerHTML = list.length ? list.slice(0, 8).map(o => `<a class="mini" href="#edt" style="--c:${SUBJ[o.s]?.c || "var(--accent)"}"><span class="num">${fmtN(Math.round(o.n * 10) / 10)} h</span><span style="display:grid;min-width:0"><b>${esc(o.g)}</b><small>${esc(SUBJ[o.s]?.n || "")}${o.next ? `, prochain cours ${o.next.toLocaleDateString("fr-FR", { weekday: "long" })} ${hh(o.next.getHours() + o.next.getMinutes() / 60)}` : ""}</small></span></a>`).join("")
+    : `<p class="tip">Connecte ton compte Pronote professeur pour voir tes classes.</p>`;
+  $("#pf-classes").innerHTML = list.map(o => `<option value="${esc(o.g)}">`).join("");
+  const c = store.get("pronote", null); $("#pf-open").href = c?.url ? c.url.replace(/\/$/, "") + "/professeur.html" : "#";
+}
+$("#pf-ai").addEventListener("click", () => {
+  const t = $("#pf-text").value.trim(), cl = $("#pf-classe").value.trim(), ty = $("#pf-type").value;
+  if (!t) { $("#pf-text").focus(); return; }
+  askCoach(ty === "obs" ? `Je suis professeur. Reformule cette observation sur un élève${cl ? ` de ${cl}` : ""} pour le carnet de correspondance Pronote : factuelle, bienveillante, courte. Texte : ${t}` : `Je suis professeur. Reformule cette consigne de devoir pour mes élèves${cl ? ` de ${cl}` : ""}${$("#pf-date").value ? `, à faire pour le ${new Date($("#pf-date").value + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}` : ""} : claire, courte, avec ce qu'il faut rendre. Consigne : ${t}`);
+});
+$("#pf-copy").addEventListener("click", async () => {
+  const t = $("#pf-text").value.trim(); if (!t) { $("#pf-text").focus(); return; }
+  try { await navigator.clipboard.writeText(t); toast("Copié : colle-le dans Pronote."); } catch { $("#pf-text").select(); toast("Sélectionné : fais Cmd+C (ou Ctrl+C)."); }
+});
 function renderPoll() {
   const v = store.get("poll", null);
   const counts = POLL.base.map((c, i) => c + (v === i ? 1 : 0)), tot = counts.reduce((a, b) => a + b, 0);
@@ -1632,7 +1694,7 @@ const TOPICS_NEXT = {
   pc: ["L'énergie et ses conversions", "Les ions et le pH"],
   esp: ["Le passé composé", "Parler de ses projets"]
 };
-const NEXT = { "6e": "5e", "5e": "4e", "4e": "3e", "3e": "2de" };
+const NEXT = { "6e": "5e", "5e": "4e", "4e": "3e", "3e": "2de", "2de": "1re", "1re": "Tle", "Tle": "1re année du supérieur" };
 const VACATIONS = [["2026-10-17", "2026-11-02", "de la Toussaint"], ["2026-12-19", "2027-01-04", "de Noël"], ["2027-02-13", "2027-03-01", "d'hiver"], ["2027-04-10", "2027-04-26", "de printemps"], ["2027-07-04", "2027-09-01", "d'été"]];
 const vacation = () => { const t = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); return VACATIONS.find(([a, b]) => t >= a && t < b); };
 
@@ -1834,10 +1896,21 @@ const METHODS = {
   pronote: ["P", "Avec mes identifiants Pronote", "Ceux donnés par ton établissement"],
   qr: ["▦", "Avec le QR code Pronote", "Marche partout, même si tu passes par un ENT"]
 };
-const NIVEAUX = ["6e", "5e", "4e", "3e"];
+// Who uses Envol: every Pronote account (collège, lycée, BTS/prépa in lycées, parents, teachers)
+const ROLES = {
+  college: ["🎒", "Collégien·ne", "De la 6e à la 3e"],
+  lycee: ["🎓", "Lycéen·ne", "Seconde, première, terminale"],
+  etudiant: ["📚", "Étudiant·e", "BTS, prépa et autres formations en lycée"],
+  parent: ["👨‍👩‍👧", "Parent d'élève", "Suivre la scolarité de vos enfants"],
+  prof: ["🧑‍🏫", "Professeur·e", "Emploi du temps, classes, devoirs, observations"]
+};
+const NIV = { college: ["6e", "5e", "4e", "3e"], lycee: ["2de", "1re", "Tle"], etudiant: ["BTS 1re année", "BTS 2e année", "Prépa 1re année", "Prépa 2e année", "Autre formation"] };
+const isStudentRole = r => !["parent", "prof"].includes(r);
+const roleOf = p => p?.role || "college";
+const pnKindOf = r => r === "parent" ? "parent" : r === "prof" ? "teacher" : "student";
 // Class names differ from school to school (3e 3, 3e B, 301…): free text, with examples
-const classSuggest = n => [`${n} 1`, `${n} 3`, `${n} A`, `${n} B`, `${n.charAt(0)}01`];
-const normClasse = (n, t) => { t = t.trim().replace(/\s+/g, " "); return !t ? "" : /^[3-6]/.test(t) ? t : `${n} ${t}`; };
+const classSuggest = n => /^[3-6]e$/.test(n) ? [`${n} 1`, `${n} 3`, `${n} A`, `${n} B`, `${n.charAt(0)}01`] : /^(2de|1re|Tle)$/.test(n) ? [`${n} 1`, `${n} 2`, `${n} A`, `${n} B`, `${n === "2de" ? "2" : n === "1re" ? "1" : "T"}01`] : [];
+const normClasse = (n, t) => { t = t.trim().replace(/\s+/g, " "); return !t ? "" : !/^([3-6]e|2de|1re|Tle)$/.test(n) || /^(\d|T|[3-6]e|2de|1re)/i.test(t) ? t : `${n} ${t}`; };
 
 // Official directory of French schools (open data, Ministère de l'Éducation nationale)
 const ANNUAIRE = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records";
@@ -1887,8 +1960,8 @@ function runSchoolSearch() {
 }
 
 let ob = {};
-function obSteps() { return ["welcome", "profile", "school", "method", ...(ob.method === "ent" ? ["ent"] : []), "connect", "ai"]; }
-function showOnboarding() { ob = { i: 0, name: "", niveau: "4e", classe: "", school: null, uai: null, region: "", method: null, ent: null, q: "", found: null }; $("#onb").hidden = false; renderOb(); }
+function obSteps() { return ["welcome", "role", "profile", "school", "method", ...(ob.method === "ent" ? ["ent"] : []), "connect", "ai"]; }
+function showOnboarding() { ob = { i: 0, role: "college", matiere: "", name: "", niveau: "4e", classe: "", school: null, uai: null, region: "", method: null, ent: null, q: "", found: null }; $("#onb").hidden = false; renderOb(); }
 function renderOb() {
   stopQrCam();
   const steps = obSteps(), st = steps[ob.i], card = $("#onb-card");
@@ -1902,12 +1975,19 @@ function renderOb() {
       <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--accent-soft);color:var(--accent)"><svg width="22" height="22"><use href="#i-grade"/></svg></span><div><b>Ta moyenne en graphique</b><p class="tip">Vois ta progression de septembre à juin.</p></div></div>
       <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--green-soft);color:var(--green)"><svg width="22" height="22"><use href="#i-game"/></svg></span><div><b>Des jeux pour réviser</b><p class="tip">Gagne de l'XP et monte de niveau.</p></div></div>
     </div>${nav(true, "Commencer")}`;
-  else if (st === "profile") h = `${dots}<h1>Comment tu t'appelles ?</h1><p>Pour que ton coach et l'accueil s'adressent à toi.</p>
-    <div class="field"><label class="label" for="ob-name">Prénom</label><input type="text" id="ob-name" maxlength="30" autocomplete="given-name" value="${esc(ob.name)}" placeholder="Ton prénom"></div>
-    <div class="field"><label class="label" for="ob-niveau">Niveau</label><select id="ob-niveau">${NIVEAUX.map(n => `<option ${n === ob.niveau ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-    <div class="field"><label class="label" for="ob-classe">Ta classe, écrite comme sur ton emploi du temps</label><input type="text" id="ob-classe" maxlength="20" value="${esc(ob.classe)}" placeholder="Ex. : ${ob.niveau} 3, ${ob.niveau} B, ${ob.niveau.charAt(0)}01">
-      <div class="chips" id="ob-class-sugg">${classSuggest(ob.niveau).map(c => `<button type="button" data-classe="${c}" style="background:var(--surface-2)">${c}</button>`).join("")}</div></div>
-    ${nav(ob.name.trim() && ob.classe.trim())}`;
+  else if (st === "role") h = `${dots}<h1>Qui es-tu ?</h1><p>Envol s'adapte à ton profil, comme Pronote.</p>
+    <div class="grid" style="gap:8px">${Object.entries(ROLES).map(([k, [e, t, d]]) => `<button class="opt" type="button" data-role-pick="${k}" aria-pressed="${ob.role === k}"><span class="oi" style="font-size:1.4rem">${e}</span><span><b>${t}</b><small>${d}</small></span><span></span></button>`).join("")}</div>${nav(ob.role)}`;
+  else if (st === "profile") {
+    const stu = isStudentRole(ob.role), adult = !stu;
+    h = `${dots}<h1>${adult ? "Comment vous appelez-vous ?" : "Comment tu t'appelles ?"}</h1><p>${adult ? "Pour que l'accueil et le coach s'adressent à vous." : "Pour que ton coach et l'accueil s'adressent à toi."}</p>
+    <div class="field"><label class="label" for="ob-name">${ob.role === "prof" ? "Nom affiché (ex. : M. Martin)" : "Prénom"}</label><input type="text" id="ob-name" maxlength="30" autocomplete="${ob.role === "prof" ? "name" : "given-name"}" value="${esc(ob.name)}" placeholder="${adult ? "Votre nom" : "Ton prénom"}"></div>
+    ${stu ? `<div class="field"><label class="label" for="ob-niveau">Niveau</label><select id="ob-niveau">${NIV[ob.role].map(n => `<option ${n === ob.niveau ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="field"><label class="label" for="ob-classe">${ob.role === "etudiant" ? "Ta formation ou ta classe" : "Ta classe, écrite comme sur ton emploi du temps"}</label><input type="text" id="ob-classe" maxlength="24" value="${esc(ob.classe)}" placeholder="${ob.role === "etudiant" ? "Ex. : BTS SIO 1, MPSI 2" : `Ex. : ${ob.niveau} 3, ${ob.niveau} B`}">
+      <div class="chips" id="ob-class-sugg">${classSuggest(ob.niveau).map(c => `<button type="button" data-classe="${c}" style="background:var(--surface-2)">${c}</button>`).join("")}</div></div>`
+    : ob.role === "prof" ? `<div class="field"><label class="label" for="ob-matiere">Matière enseignée (facultatif)</label><input type="text" id="ob-matiere" maxlength="30" value="${esc(ob.matiere)}" placeholder="Ex. : Mathématiques"></div>`
+    : `<p class="tip">Vous pourrez choisir l'enfant à suivre une fois connecté·e à Pronote.</p>`}
+    ${nav(ob.name.trim() && (!stu || ob.classe.trim()))}`;
+  }
   else if (st === "school") h = `${dots}<h1>Trouve ton établissement</h1><p>Recherche dans l'annuaire officiel de l'Éducation nationale : tous les collèges et lycées de France.</p>
     <div class="field"><label class="label" for="ob-region">Région (facultatif)</label><select id="ob-region"><option value="">Toutes les régions</option>${REGIONS.map(r => `<option ${r === ob.region ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>
     <div class="field"><label class="label" for="ob-q">Nom, ville ou code postal</label><input type="search" id="ob-q" value="${esc(ob.q)}" placeholder="Ex. : Jean Moulin Brignoles, ou 83170" autocomplete="off"></div>
@@ -1971,12 +2051,13 @@ function renderOb() {
   const nm = $("#ob-name");
   if (nm) {
     nm.focus();
-    const check = () => next().disabled = !(ob.name.trim() && ob.classe.trim());
+    const check = () => next().disabled = !(ob.name.trim() && (!isStudentRole(ob.role) || ob.classe.trim()));
     nm.oninput = () => { ob.name = nm.value; check(); };
-    $("#ob-classe").oninput = e => { ob.classe = e.target.value; check(); };
-    $("#ob-niveau").onchange = e => { ob.niveau = e.target.value; if (/^[3-6]e/.test(ob.classe)) ob.classe = ob.classe.replace(/^[3-6]e/, ob.niveau); renderOb(); };
+    if ($("#ob-classe")) $("#ob-classe").oninput = e => { ob.classe = e.target.value; check(); };
+    if ($("#ob-matiere")) $("#ob-matiere").oninput = e => { ob.matiere = e.target.value; };
+    if ($("#ob-niveau")) $("#ob-niveau").onchange = e => { const old = ob.niveau; ob.niveau = e.target.value; if (old && ob.classe.startsWith(old)) ob.classe = ob.niveau + ob.classe.slice(old.length); renderOb(); };
     card.querySelectorAll("[data-classe]").forEach(b => b.onclick = () => { ob.classe = b.dataset.classe; $("#ob-classe").value = ob.classe; check(); });
-    [nm, $("#ob-classe")].forEach(i => i.onkeydown = e => { if (e.key === "Enter" && !next().disabled) obNext(); });
+    [nm, $("#ob-classe"), $("#ob-matiere")].filter(Boolean).forEach(i => i.onkeydown = e => { if (e.key === "Enter" && !next().disabled) obNext(); });
   }
   if ($("#qr-go")) {
     const go = $("#qr-go"), pinEl = $("#qr-pin"), state = $("#qr-state"), err = $("#pn-err");
@@ -2062,7 +2143,7 @@ function renderOb() {
 function obNext() {
   const steps = obSteps();
   if (ob.i < steps.length - 1) { ob.i++; renderOb(); $("#onb").scrollTop = 0; return; }
-  store.set("profile", { name: ob.name.trim().slice(0, 30), niveau: ob.niveau, classe: normClasse(ob.niveau, ob.classe).slice(0, 20), school: ob.school, uai: ob.uai, method: ob.method, ent: ob.ent });
+  store.set("profile", { role: ob.role, matiere: ob.role === "prof" ? ob.matiere.trim().slice(0, 30) : "", name: ob.name.trim().slice(0, 30), niveau: isStudentRole(ob.role) ? ob.niveau : "", classe: isStudentRole(ob.role) ? normClasse(ob.niveau, ob.classe).slice(0, 24) : "", school: ob.school, uai: ob.uai, method: ob.method, ent: ob.ent });
   $("#onb").hidden = true; applyProfile(); location.hash = "#accueil";
   const cached = store.get("pronote.data", null); if (cached && store.get("pronote", null)) applyReal(cached.data, cached.syncedAt);
   toast(`Bienvenue ${prof().name} !`);
@@ -2072,14 +2153,24 @@ $("#onb").addEventListener("click", e => {
   if (b.dataset.ob === "next") obNext();
   else if (b.dataset.ob === "back") { ob.i--; renderOb(); }
   else if (b.dataset.school) { ob.school = b.dataset.school; ob.uai = b.dataset.uai; $$("[data-school]", $("#onb")).forEach(x => x.setAttribute("aria-pressed", x === b)); $("[data-ob=next]", $("#onb")).disabled = false; }
+  else if (b.dataset.rolePick) { if (ob.role !== b.dataset.rolePick) { ob.role = b.dataset.rolePick; ob.niveau = NIV[ob.role]?.[0] || ""; ob.classe = ""; } renderOb(); }
   else if (b.dataset.method) { ob.method = b.dataset.method; if (ob.method !== "ent") ob.ent = null; renderOb(); }
   else if (b.dataset.methodSwitch) { ob.method = b.dataset.methodSwitch; ob.i = obSteps().indexOf("connect"); renderOb(); }
   else if (b.dataset.ent) { ob.ent = b.dataset.ent; renderOb(); }
 });
 document.addEventListener("click", e => { if (e.target.closest("[data-logout]")) { try { ["envol.profile", "envol.pronote", "envol.pronote.data"].forEach(k => localStorage.removeItem(k)); } catch {} location.reload(); } });
+function applyRoleUI() {
+  const p = prof(), role = roleOf(p);
+  document.body.dataset.role = role;
+  $$(".not-prof").forEach(e => e.hidden = role === "prof");
+  $$(".not-parent").forEach(e => e.hidden = role === "parent" || (e.classList.contains("not-prof") && role === "prof"));
+  $$(".only-prof").forEach(e => e.hidden = role !== "prof");
+  $$(".only-parent").forEach(e => e.hidden = role !== "parent");
+  $("#side-name").textContent = role === "prof" ? `${p.name}, professeur·e${p.matiere ? " de " + p.matiere.toLowerCase() : ""}` : role === "parent" ? `${p.name}, parent d'élève` : `${p.name}, ${p.classe}`;
+}
 function applyProfile() {
   const p = prof();
-  $("#side-name").textContent = `${p.name}, ${p.classe}`;
+  applyRoleUI();
   $("#side-school").textContent = p.school ? p.school + (p.ent ? ", via " + p.ent : "") : "Compte de démonstration";
   renderHome(); renderMail(); resetChat();
 }
@@ -2091,7 +2182,10 @@ const deviceId = () => { let d = store.get("device", null); if (!d) { d = (crypt
 function saveToken(refresh) {
   if (!refresh?.token) return;
   const c = store.get("pronote", {}) || {};
-  store.set("pronote", { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId() });
+  store.set("pronote", { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId(), kind: refresh.kind || c.kind || "student" });
+  // The Pronote account decides the profile (a parent's QR code makes a parent profile, etc.)
+  const p = store.get("profile", null), k = refresh.kind;
+  if (p && k && pnKindOf(roleOf(p)) !== k) { p.role = k === "parent" ? "parent" : k === "teacher" ? "prof" : "college"; store.set("profile", p); }
 }
 async function pnCall(payload) {
   let r;
@@ -2120,15 +2214,13 @@ function savePronote(d) {
 async function pronoteLogin(url, username, password) {
   if (!url || !username || !password) throw new Error("Remplis l'adresse, l'identifiant et le mot de passe.");
   const deviceUUID = deviceId();
-  const d = await pnCall({ action: "login", url, username, password, deviceUUID });
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || "", deviceUUID });
+  const d = await pnCall({ action: "login", url, username, password, deviceUUID, kind: pnKindOf(ob?.role || roleOf(prof())) });
   savePronote(d);
   return d;
 }
 async function pronoteQr(qr, pin) {
   const deviceUUID = deviceId();
   const d = await pnCall({ action: "qr", qr, pin, deviceUUID });
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || "", deviceUUID });
   savePronote(d);
   return d;
 }
@@ -2185,7 +2277,7 @@ async function pronoteSync(manual) {
   if (!manual && last && Date.now() - new Date(last) < 10 * 60000) return; // fresh enough
   store.set("pronote.lock", Date.now());
   syncing = true; setSyncLabel("Mise à jour depuis Pronote…");
-  try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, navigatorIdentifier: c.navigatorIdentifier || "", deviceUUID: c.deviceUUID })); if (manual) toast("Données Pronote à jour"); }
+  try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, navigatorIdentifier: c.navigatorIdentifier || "", deviceUUID: c.deviceUUID, kind: c.kind || pnKindOf(roleOf(prof())), child: store.get("pronote.child", 0) })); if (manual) toast("Données Pronote à jour"); }
   catch (e) {
     if (e.status === 401) { store.set("pronote", { ...c, expired: true }); setSyncLabel(); showExpired(); }
     else { setSyncLabel(); if (manual) toast(e.message); }
@@ -2202,7 +2294,7 @@ function showExpired() {
 function reconnectPronote() {
   const p = prof();
   showOnboarding();
-  Object.assign(ob, { name: p.name || "", niveau: p.niveau || niveauOf(p), classe: p.classe || "", school: p.school || null, uai: p.uai || null, method: store.get("pronote.remember", {}).method || "qr" });
+  Object.assign(ob, { role: roleOf(p), matiere: p.matiere || "", name: p.name || "", niveau: p.niveau || niveauOf(p), classe: p.classe || "", school: p.school || null, uai: p.uai || null, method: store.get("pronote.remember", {}).method || "qr" });
   ob.i = obSteps().indexOf("connect");
   renderOb();
 }
@@ -2271,8 +2363,10 @@ function applyRealUnsafe(data, syncedAt) {
     return k;
   };
   pnKeyAdd = n => add(n);
+  PN_ACCOUNT = data.account || null;
+  const isProf = data.account?.kind === "teacher";
   // Timetable: every slot of every fetched week
-  REAL_LESSONS_ALL = (data.lessons || []).map(l => { const k = add(l.subject, l.color); if (!SUBJ[k].p && l.teachers?.[0] && l.kind === "lesson") SUBJ[k].p = l.teachers[0]; return { ...l, _k: k }; });
+  REAL_LESSONS_ALL = (data.lessons || []).map(l => { const k = add(l.subject, l.color); if (!isProf && !SUBJ[k].p && l.teachers?.[0] && l.kind === "lesson") SUBJ[k].p = l.teachers[0]; return { ...l, _k: k, rooms: isProf && l.groups?.length ? [l.groups.join(", "), ...(l.rooms || [])] : l.rooms }; });
   REAL_WEEKS = [...new Set((data.weeks || []).map(w => Math.round(dayIdx(w) / 7)))];
   if (!REAL_WEEKS.includes(0)) REAL_WEEKS.push(0);
   LESSONS = weekLessons(0);
@@ -2314,10 +2408,10 @@ function applyRealUnsafe(data, syncedAt) {
   $$("[data-view=messages] .sample-tag").forEach(el => el.textContent = REAL_THREADS ? "Pronote" : "Données d'exemple");
   // Profile
   const p = store.get("profile", null);
-  if (p) { if (data.student?.className) p.classe = data.student.className; if (data.student?.establishment) p.school = data.student.establishment; store.set("profile", p); }
+  if (p && data.account?.kind !== "parent" && data.account?.kind !== "teacher") { if (data.student?.className) p.classe = data.student.className; if (data.student?.establishment) p.school = data.student.establishment; store.set("profile", p); }
   if (data.errors?.length) console.warn("Envol: sections Pronote non récupérées", data.errors);
   setPeriod(curIdx);
-  renderTT(); renderHW(); renderMail();
+  renderTT(); renderHW(); renderMail(); renderChildPick(); applyRoleUI(); renderHome();
   if (p) { $("#side-name").textContent = `${p.name}, ${p.classe}`; $("#side-school").textContent = `${p.school || ""}, Pronote connecté`; }
   setSyncLabel();
 }
