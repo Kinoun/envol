@@ -11,6 +11,6 @@
     "node": "22.x"
   },
   "scripts": {
-    "postinstall": "echo pawnote-unpatched"
+    "postinstall": "node scripts/patch-pawnote.mjs"
   }
 }
