@@ -205,6 +205,10 @@ button.subj:hover { background: var(--surface-2); }
 .msg.ai { align-self: flex-start; background: var(--surface-2); border-bottom-left-radius: 4px; }
 .msg.note { align-self: center; font-size: .82rem; color: var(--muted); background: transparent; text-align: center; }
 .att-btn { padding: 10px 12px; font-size: 1.1rem; cursor: pointer; }
+#chat-mic[aria-pressed="true"] { background: #FF3D7F; color: #fff; border-color: transparent; animation: micpulse 1.2s ease-in-out infinite; }
+#chat-voice[aria-pressed="true"] { background: linear-gradient(135deg, #6D5BFF, #E8479E); color: #fff; border-color: transparent; }
+@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,61,127,.5); } 50% { box-shadow: 0 0 0 8px rgba(255,61,127,0); } }
+@media (prefers-reduced-motion: reduce) { #chat-mic[aria-pressed="true"] { animation: none; } }
 .attach-row { display: flex; gap: 8px; align-items: center; padding: 8px 12px 0; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
 .attach-row img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: end; }
@@ -525,7 +529,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
   <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2zM12 10v4M12 17.5v.5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></symbol>
-  <symbol id="logo" viewBox="0 0 40 40"><path d="M20 20C14 6 3 6 4 15c.6 5 6 6 10 6-5 2-8 6-5 10 4 4 9-3 11-11z" fill="var(--accent)"/><path d="M20 20C26 6 37 6 36 15c-.6 5-6 6-10 6 5 2 8 6 5 10-4 4-9-3-11-11z" fill="var(--sun)"/><rect x="19" y="12" width="2" height="18" rx="1" fill="var(--fg)"/></symbol>
+  <symbol id="logo" viewBox="0 0 40 40"><defs><linearGradient id="logo-g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22D3C5"/><stop offset=".5" stop-color="#6D5BFF"/><stop offset="1" stop-color="#E8479E"/></linearGradient></defs><path fill="url(#logo-g)" d="M37 9.5 32.6 11.4C28.8 13 25 15.6 21.8 19c3.1.9 6 3.4 7.6 7.5.8 2 1.2 4.3 1.2 6.8-2.8-3.8-6.6-6.4-11.1-7.4L10.2 37l1.4-9.6L2.5 31l6.9-6.6c1.5-1.4 3.3-2.4 5.3-2.9C11.3 17.6 8 12.1 6.4 3.2c5 4.4 10.1 7.8 15.7 9.6 2.3-2.6 5.2-4.4 8.6-5.1 2.4-.5 4.6-.1 6.3 1.8Z"/><circle cx="32.2" cy="9.8" r=".9" fill="#fff"/></symbol>
 </svg>
 
 <div class="app">
@@ -739,6 +743,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
                 <button aria-pressed="false" data-m="explique">M'expliquer</button>
                 <button aria-pressed="false" data-m="verifie">Vérifier</button>
               </div>
+              <button class="btn small ghost" type="button" id="chat-voice" aria-pressed="false" title="Le coach te répond à voix haute et t'écoute ensuite">🗣️ Mode vocal</button>
               <button class="btn small ghost" id="chat-reset">Nouvelle discussion</button>
             </div>
             <div class="msgs" id="msgs" aria-live="polite"></div>
@@ -746,7 +751,8 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
             <form class="composer" id="composer">
               <label class="btn ghost att-btn" for="chat-file" title="Ajouter une photo de ton exercice" aria-label="Ajouter une photo de ton exercice">📎</label>
               <input type="file" id="chat-file" accept="image/*" hidden>
-              <textarea id="chat-in" rows="1" placeholder="Pose ta question, colle un lien ou ajoute une photo 📎"></textarea>
+              <button class="btn ghost att-btn" type="button" id="chat-mic" title="Dicter ta question" aria-label="Dicter ta question" aria-pressed="false">🎤</button>
+              <textarea id="chat-in" rows="1" placeholder="Pose ta question, parle 🎤, colle un lien ou ajoute une photo 📎"></textarea>
               <button class="btn" id="chat-send" type="submit">Envoyer</button>
               <button class="btn ghost" id="chat-stop" type="button" hidden>Stop</button>
             </form>
@@ -1451,7 +1457,7 @@ function resetChat() {
   bubble("ai", `Salut ${prof().name} ! Je suis ton coach. Dis-moi sur quoi tu bosses : un exercice, une leçon pas claire, une réponse à vérifier. On avance ensemble, à ton rythme.`);
   if (sampleReady && !sample) bubble("note", "Le coach IA n'est pas disponible dans cette vue. Ouvre Envol dans Claude pour discuter avec lui.");
 }
-$("#chat-reset").onclick = () => { ctl?.abort(); resetChat(); };
+$("#chat-reset").onclick = () => { ctl?.abort(); window.speechSynthesis?.cancel(); resetChat(); };
 const ERR = {
   not_granted: "Le coach a besoin de ton accord pour utiliser Claude. Recharge la page et accepte pour discuter.",
   rate_limited: "Beaucoup de questions d'un coup ! Patiente une minute puis réessaie.",
@@ -1503,6 +1509,7 @@ async function send() {
     });
     turns.push({ role: "assistant", content: text });
     if (turns.filter(t => t.role === "user").length % 3 === 1) gainXP(5, "question au coach");
+    if (voiceMode) speak(text, () => { if (voiceMode && location.hash === "#coach") listen(true); });
   } catch (e) {
     if (e.code === "cancelled") out.textContent = e.text || "(arrêté)";
     else if (e.code === "refused") out.textContent = ERR.refused;
@@ -1513,6 +1520,50 @@ async function send() {
     ctl = null; $("#chat-send").hidden = false; $("#chat-stop").hidden = true;
   }
 }
+
+/* ---------- Voice: dictation (speech to text), spoken answers, voice conversation ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, voiceMode = false;
+function stopListening() { try { rec?.stop(); } catch {} }
+function listen(autoSend) {
+  if (!SR) { toast("La dictée n'est pas disponible sur ce navigateur. Essaie Chrome, Edge ou Safari."); voiceOff(); return; }
+  if (rec) { stopListening(); return; }
+  window.speechSynthesis?.cancel();
+  const box = $("#chat-in"), start = box.value ? box.value.replace(/\s*$/, " ") : "";
+  rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = false;
+  let finalText = "";
+  rec.onresult = e => {
+    let interim = ""; finalText = "";
+    for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
+    box.value = start + finalText + interim;
+  };
+  rec.onerror = e => { if (e.error === "not-allowed") { toast("Autorise le micro pour parler au coach."); voiceOff(); } };
+  rec.onend = () => {
+    rec = null; $("#chat-mic").setAttribute("aria-pressed", "false");
+    if (autoSend && finalText.trim()) send();
+  };
+  $("#chat-mic").setAttribute("aria-pressed", "true");
+  try { rec.start(); } catch { rec = null; $("#chat-mic").setAttribute("aria-pressed", "false"); }
+}
+function speak(text, then) {
+  if (!window.speechSynthesis) { then?.(); return; }
+  speechSynthesis.cancel();
+  const clean = text.replace(/[*#_`>]/g, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/\n+/g, ". ");
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = "fr-FR"; u.rate = 1.05;
+  const v = speechSynthesis.getVoices().filter(v => v.lang?.startsWith("fr"));
+  u.voice = v.find(x => /premium|enhanced|natural|google/i.test(x.name)) || v[0] || null;
+  u.onend = () => then?.();
+  speechSynthesis.speak(u);
+}
+function voiceOff() { voiceMode = false; $("#chat-voice").setAttribute("aria-pressed", "false"); window.speechSynthesis?.cancel(); stopListening(); }
+$("#chat-mic").onclick = () => listen(voiceMode);
+$("#chat-voice").onclick = () => {
+  if (voiceMode) { voiceOff(); toast("Mode vocal coupé"); return; }
+  if (!SR) { toast("Le mode vocal n'est pas disponible sur ce navigateur. Essaie Chrome, Edge ou Safari."); return; }
+  voiceMode = true; $("#chat-voice").setAttribute("aria-pressed", "true");
+  toast("Mode vocal : parle, le coach te répond à voix haute 🗣️"); listen(true);
+};
 $("#composer").addEventListener("submit", e => { e.preventDefault(); send(); });
 $("#chat-in").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
 $("#chat-stop").onclick = () => ctl?.abort();

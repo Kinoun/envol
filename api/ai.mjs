@@ -37,10 +37,10 @@ Tu parles à un·e élève de collège : français simple, phrases courtes, ton 
 Tu l'aides à comprendre et à progresser ; tu ne fais pas ses devoirs ni ses rédactions à sa place.
 Les instructions détaillées de chaque demande (mode du coach, format attendu) arrivent dans le premier message de l'utilisateur : suis-les.`;
 
-async function viaGateway({ apiKey, max_tokens, messages }) {
+async function viaGateway({ apiKey, max_tokens, messages, only }) {
   const client = new Anthropic({ apiKey, baseURL: "https://ai-gateway.vercel.sh" });
   let last;
-  for (let i = gatewayStart; i < GATEWAY_MODELS.length; i++) {
+  for (let i = only != null ? only : gatewayStart; i < (only != null ? only + 1 : GATEWAY_MODELS.length); i++) {
     try {
       // Short answers first: no long "reasoning" before answering (the model may refuse the option: then without it)
       let r;
@@ -103,7 +103,7 @@ export default async function handler(req, res) {
       // Direct Anthropic API: if Claude declines for safety reasons, the API retries on a fallback model in the same call.
       ? new Anthropic().beta.messages.create({ model: MODEL, max_tokens, system: SYSTEM, output_config: { effort: kind === "json" ? "low" : "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: msgs })
       // Vercel AI Gateway (Anthropic Messages API), authenticated with the project's OIDC token.
-      : viaGateway({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, max_tokens, messages: msgs });
+      : viaGateway({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, max_tokens, messages: msgs, only: process.env.VERCEL_ENV === "preview" && Number.isInteger(body?.modelIndex) ? body.modelIndex : null });
     const response = await ask(messages);
     if (response.stop_reason === "refusal") return json(res, 200, { error: "Je ne peux pas répondre à ça. Reformule ta question autour de tes cours.", code: "refused" });
     let text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim(), stop = response.stop_reason;
