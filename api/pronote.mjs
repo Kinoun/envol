@@ -79,6 +79,7 @@ async function collect(session) {
     lessons: [], assignments: [], periods: [], discussions: [], news: [], menu: null,
     absences: 0, delays: 0, punishments: 0, holidays: [], weeks: [], errors: []
   };
+  out.debug = { tabs: [...tabs.keys()], firstMonday: iso(session.instance.firstMonday), firstDate: iso(session.instance.firstDate), lastDate: iso(session.instance.lastDate), weeksTried: [], canReadDiscussions: auth.canReadDiscussions };
   out.holidays = (session.instance.holidays || []).map(h => ({ name: h.name, start: iso(h.startDate), end: iso(h.endDate) }));
 
   const now = new Date();
@@ -92,6 +93,7 @@ async function collect(session) {
     for (let w = -1; w <= 3; w++) {
       const weekStart = addDays(monday, 7 * w);
       const wn = pronote.translateToWeekNumber(weekStart, session.instance.firstMonday);
+      out.debug.weeksTried.push(wn);
       if (wn < 1 || wn > 62) continue;
       const tt = await step(out, `edt semaine ${wn}`, () => pronote.timetableFromWeek(session, wn));
       if (!tt) continue;
