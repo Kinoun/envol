@@ -66,7 +66,7 @@ export default async function handler(req, res) {
     return json(res, 200, { text, truncated: response.stop_reason === "max_tokens" });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return json(res, 429, { error: "L'IA est très demandée. Réessaie dans une minute.", code: "rate_limited" });
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) { console.error("ai auth", e.status, String(e.message).slice(0, 300)); return json(res, 503, { error: "La clé de l'IA n'est pas valide. Vérifie-la dans Vercel.", code: "not_configured" }); }
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) { console.error("ai auth", e.status, String(e.message).slice(300, 1200)); return json(res, 503, { error: "La clé de l'IA n'est pas valide. Vérifie-la dans Vercel.", code: "not_configured" }); }
     if (e instanceof Anthropic.BadRequestError) { console.error("ai bad request", e.status, e.message); return json(res, 400, { error: "Demande refusée par l'IA.", code: "invalid_request" }); }
     if (e instanceof Anthropic.APIError) { console.error("ai api", e.status, String(e.message).slice(0, 200)); return json(res, 502, { error: "L'IA ne répond pas pour le moment. Réessaie.", code: "upstream_error" }); }
     console.error("ai", e?.name);
