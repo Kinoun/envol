@@ -1567,7 +1567,7 @@ function renderThreadView() {
       const to = $("#cmp-to").value;
       if (to.startsWith("pnr:")) {
         const btn = e.submitter; if (btn) { btn.disabled = true; btn.textContent = "Envoi…"; }
-        pnSend({ to: [to.slice(4)], subject: subj, content: body }).then(() => { toast("Message envoyé dans Pronote ✉️"); openThread = null; renderMail(); setTimeout(() => pronoteSync(true), 1500); })
+        pnSend({ to: [to.slice(4)], toNames: [REAL_RECIPIENTS.find(r => "pnr:" + r.id === to)?.name].filter(Boolean), subject: subj, content: body }).then(() => { toast("Message envoyé dans Pronote ✉️"); openThread = null; renderMail(); setTimeout(() => pronoteSync(true), 1500); })
           .catch(x => { $("#cmp-err").textContent = x.message || "L'envoi a échoué. Réessaie."; if (btn) { btn.disabled = false; btn.textContent = "Envoyer"; } });
         return;
       }
@@ -1599,7 +1599,7 @@ function renderThreadView() {
     const body = $("#reply-in").value.trim(); if (!body) return;
     if (t.ref) {
       const btn = e.submitter; if (btn) { btn.disabled = true; btn.textContent = "Envoi…"; }
-      pnSend({ ref: t.ref, content: body }).then(() => {
+      pnSend({ ref: t.ref, refSubject: t.s, refDate: t.date || null, content: body }).then(() => {
         t.msgs.push({ me: true, ts: Date.now(), text: body }); store.set("draft." + t.id, "");
         toast("Message envoyé dans Pronote ✉️"); renderMail(); setTimeout(() => pronoteSync(true), 1500);
       }).catch(x => { toast(x.message || "L'envoi a échoué. Réessaie."); if (btn) { btn.disabled = false; btn.textContent = "Envoyer"; } });
@@ -2454,7 +2454,7 @@ function applyRealUnsafe(data, syncedAt) {
     const who = d.messages.find(m => m.author)?.author || d.creator || "Pronote";
     const ck = "pn" + pnKey(who);
     if (!CONTACTS[ck]) CONTACTS[ck] = { n: who, r: "Pronote", c: PN_PALETTE[Object.keys(CONTACTS).length % PN_PALETTE.length] };
-    return { id: "pn_" + i + "_" + (d.date || ""), ref: d.ref || null, w: ck, s: d.subject, unread: d.unread, msgs: d.messages.map(m => ({ me: !m.author, ts: new Date(m.date).getTime(), text: m.content || "(message vide)", att: (m.files || []).join(", ") })) };
+    return { id: "pn_" + i + "_" + (d.date || ""), ref: d.ref || null, date: d.date || null, w: ck, s: d.subject, unread: d.unread, msgs: d.messages.map(m => ({ me: !m.author, ts: new Date(m.date).getTime(), text: m.content || "(message vide)", att: (m.files || []).join(", ") })) };
   }).sort((a, b) => b.msgs.at(-1).ts - a.msgs.at(-1).ts);
   if (!(data.discussions || []).length && (data.errors || []).some(e => e.startsWith("messagerie"))) REAL_THREADS = null;
   $("#mail-new").hidden = !!REAL_THREADS && !REAL_RECIPIENTS;

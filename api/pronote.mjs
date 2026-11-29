@@ -272,19 +272,21 @@ export default async function handler(req, res) {
     }
     if (action === "send") {
       // Send a message: a reply in an existing discussion (ref), or a new discussion to teachers (to + subject)
-      const { ref, to, subject, content } = body;
+      // PRONOTE ids change at every login: people are matched by name, discussions by subject and date
+      const { ref, refSubject, refDate, to, toNames, subject, content } = body;
       const msg = String(content || "").trim().slice(0, 5000);
       if (!msg) return json(res, 400, { error: "Message vide." });
       return await streamResult(res, refresh, session, child, async () => {
         if (ref) {
           const d = await pronote.discussions(session);
-          const disc = (d?.items || []).find(x => x.participantsMessageID === ref);
+          const items = d?.items || [];
+          const disc = items.find(x => x.participantsMessageID === ref) || items.find(x => (x.subject || "(sans objet)") === refSubject && iso(x.date) === refDate) || items.find(x => (x.subject || "(sans objet)") === refSubject);
           if (!disc) throw Object.assign(new Error("discussion"), { name: "DiscussionNotFound" });
           await pronote.discussionSendMessage(session, disc, msg);
         } else {
-          const ids = Array.isArray(to) ? to.map(String) : [];
+          const ids = Array.isArray(to) ? to.map(String) : [], names = Array.isArray(toNames) ? toNames.map(String) : [];
           const list = await pronote.newDiscussionRecipients(session, pronote.EntityKind.Teacher);
-          const rec = list.filter(r => ids.includes(r.id));
+          const rec = list.filter(r => ids.includes(r.id) || names.includes(r.name));
           if (!rec.length) throw Object.assign(new Error("recipients"), { name: "NoRecipient" });
           await pronote.newDiscussion(session, String(subject || "").trim().slice(0, 120) || "(sans objet)", msg, rec);
         }
