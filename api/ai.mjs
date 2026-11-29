@@ -6,7 +6,10 @@
 // réponses courtes, et un petit plafond de requêtes par minute et par adresse.
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-opus-5-5", GATEWAY_MODEL = "anthropic/claude-opus-5.5";
+const MODEL = "claude-opus-5-5";
+// AI Gateway: the first model the team's plan allows answers (AI_MODEL in Vercel overrides the list).
+const GATEWAY_MODELS = (process.env.AI_MODEL ? [process.env.AI_MODEL] : []).concat(["anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "nvidia/nemotron-3.5-lightning-free", "reflection/beam-free"]);
+let gatewayStart = 0; // index of the last model that worked, per server instance
 const MAX_TURNS = 24, MAX_CHARS = 8000, MAX_TOTAL = 60000;
 const hits = new Map(); // best effort, per server instance
 
@@ -34,6 +37,22 @@ Tu parles à un·e élève de collège : français simple, phrases courtes, ton 
 Tu l'aides à comprendre et à progresser ; tu ne fais pas ses devoirs ni ses rédactions à sa place.
 Les instructions détaillées de chaque demande (mode du coach, format attendu) arrivent dans le premier message de l'utilisateur : suis-les.`;
 
+async function viaGateway({ apiKey, max_tokens, messages }) {
+  const client = new Anthropic({ apiKey, baseURL: "https://ai-gateway.vercel.sh" });
+  let last;
+  for (let i = gatewayStart; i < GATEWAY_MODELS.length; i++) {
+    try {
+      const r = await client.messages.create({ model: GATEWAY_MODELS[i], max_tokens, system: SYSTEM, messages });
+      if (i !== gatewayStart) console.log("ai model", GATEWAY_MODELS[i]);
+      gatewayStart = i; return r;
+    } catch (e) {
+      last = e;
+      if (!(e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.NotFoundError)) throw e;
+    }
+  }
+  throw last;
+}
+
 export default async function handler(req, res) {
   const oidc = process.env.VERCEL_OIDC_TOKEN || req.headers["x-vercel-oidc-token"];
   const direct = !!process.env.ANTHROPIC_API_KEY;
@@ -59,7 +78,7 @@ export default async function handler(req, res) {
       // Direct Anthropic API: if Claude declines for safety reasons, the API retries on a fallback model in the same call.
       ? await new Anthropic().beta.messages.create({ model: MODEL, max_tokens, system: SYSTEM, output_config: { effort: kind === "json" ? "low" : "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages })
       // Vercel AI Gateway (Anthropic Messages API), authenticated with the project's OIDC token.
-      : await new Anthropic({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, baseURL: "https://ai-gateway.vercel.sh" }).messages.create({ model: GATEWAY_MODEL, max_tokens, system: SYSTEM, messages });
+      : await viaGateway({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, max_tokens, messages });
     if (response.stop_reason === "refusal") return json(res, 200, { error: "Je ne peux pas répondre à ça. Reformule ta question autour de tes cours.", code: "refused" });
     const text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
     if (!text) return json(res, 502, { error: "Pas de réponse. Réessaie.", code: "empty_completion" });
