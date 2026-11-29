@@ -187,9 +187,22 @@ button.subj:hover { background: var(--surface-2); }
 .tip { font-size: .85rem; color: var(--muted); }
 
 /* Games */
-.game-card { gap: 10px; display: flex; flex-direction: column; }
+.game-card { --gc: var(--accent); gap: 10px; display: flex; flex-direction: column; position: relative; overflow: hidden; border-top: 0; transition: transform .15s, box-shadow .2s; }
+.game-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, var(--gc), color-mix(in srgb, var(--gc) 45%, #FF5FA2)); }
+.game-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px color-mix(in srgb, var(--gc) 30%, transparent); }
+.game-card .btn.play { background: linear-gradient(135deg, var(--gc), color-mix(in srgb, var(--gc) 55%, #FF5FA2)); color: #fff; border-color: transparent; }
+.game-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 22px 24px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #22D3C5 0%, #3D7BFF 45%, #8E3BE8 80%, #E8479E 100%); box-shadow: 0 12px 30px rgba(61,123,255,.3); }
+.game-hero h2 { color: #fff; font-size: clamp(1.3rem, 3vw, 1.8rem); }
+.gh-hi { font-weight: 800; opacity: .9; }
+.gh-xp { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-weight: 700; flex-wrap: wrap; }
+.gh-bar { flex: 1; min-width: 120px; max-width: 260px; height: 12px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
+.gh-bar i { display: block; height: 100%; border-radius: 99px; background: #FFD84D; }
+.gh-meta { margin-top: 8px; opacity: .9; font-size: .9rem; }
+.gh-play { background: #fff !important; color: #5B3DF5 !important; border: 0 !important; font-size: 1.05rem; padding: 14px 20px; box-shadow: 0 6px 16px rgba(0,0,0,.15); }
+@media (max-width: 640px) { .game-hero { grid-template-columns: minmax(0, 1fr); } .gh-play { justify-self: start; } }
+@media (prefers-reduced-motion: reduce) { .game-card:hover { transform: none; } }
 .game-card > [data-play] { margin-top: auto; }
-.game-card .ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
+.game-card .ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 1.6rem; background: color-mix(in srgb, var(--gc) 18%, var(--surface)); flex: none; }
 .game-card p { color: var(--muted); font-size: .9rem; }
 .stage { min-height: 300px; }
 .stage[hidden] { display: none !important; }
@@ -275,22 +288,22 @@ button.subj:hover { background: var(--surface-2); }
 .fab:hover { filter: brightness(1.06); }
 
 /* Chart */
-.ecg { position: relative; background: #141518; border-radius: 20px; overflow: hidden; }
+.ecg { position: relative; background: linear-gradient(135deg, #5B3DF5 0%, #8E3BE8 55%, #E8479E 100%); box-shadow: 0 10px 28px rgba(142,59,232,.35); border-radius: 20px; overflow: hidden; }
 .ecg svg { display: block; width: 100% !important; height: auto !important; max-width: none; touch-action: pan-y; }
-.ecg .eax { fill: #8A8F98; font-size: 11px; font-family: var(--font-body); font-weight: 700; }
-.ecg .egl { stroke: rgba(255,255,255,.07); stroke-width: 1; }
-.ecg .eln { fill: none; stroke: #5DD3AE; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.ecg .eax { fill: rgba(255,255,255,.75); font-size: 11px; font-family: var(--font-body); font-weight: 700; }
+.ecg .egl { stroke: rgba(255,255,255,.18); stroke-width: 1; }
+.ecg .eln { fill: none; stroke: #FFFFFF; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
 .ecg.mini .eln { stroke-width: 3; }
 .ecg .ecross { stroke: rgba(255,255,255,.25); stroke-dasharray: 3 4; }
-.ecg .epick { fill: #5DD3AE; stroke: #fff; stroke-width: 2; }
-.ecg .ehalo { fill: rgba(93,211,174,.18); transform-box: fill-box; transform-origin: center; animation: ebeat 1.6s ease-in-out infinite; }
-.ecg .ebeat { fill: #5DD3AE; stroke: #fff; stroke-width: 3; }
+.ecg .epick { fill: #FFD84D; stroke: #fff; stroke-width: 2; }
+.ecg .ehalo { fill: rgba(255,216,77,.35); transform-box: fill-box; transform-origin: center; animation: ebeat 1.6s ease-in-out infinite; }
+.ecg .ebeat { fill: #FFD84D; stroke: #fff; stroke-width: 3; }
 @keyframes edraw { from { stroke-dashoffset: var(--L); } to { stroke-dashoffset: 0; } }
 @keyframes ebeat { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .4; } }
-.ecg-read { position: absolute; top: 10px; left: 18px; display: flex; gap: 6px; align-items: baseline; color: #5DD3AE; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; }
+.ecg-read { position: absolute; top: 10px; left: 18px; display: flex; gap: 6px; align-items: baseline; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; text-shadow: 0 2px 10px rgba(60,20,120,.35); }
 .ecg-read small { font-size: .55em; opacity: .85; }
 .ecg-read em { font-style: normal; font-size: .55em; margin-left: 6px; }
-.ecg-tip { position: absolute; top: 46px; transform: translateX(-50%); pointer-events: none; background: #23252A; color: #F2F3F5; border: 1px solid #34373E; padding: 6px 10px; border-radius: 10px; font-size: .8rem; line-height: 1.35; white-space: nowrap; }
+.ecg-tip { position: absolute; top: 46px; transform: translateX(-50%); pointer-events: none; background: #fff; color: #2A1B6E; border: 0; box-shadow: 0 6px 18px rgba(40,10,90,.3); padding: 6px 10px; border-radius: 10px; font-size: .8rem; line-height: 1.35; white-space: nowrap; }
 .ecg.mini { border-radius: 14px; width: 230px; max-width: 100%; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .ecg .ehalo { animation: none; } }
 .chart-wrap { position: relative; }
@@ -700,10 +713,10 @@ button.subj:hover { background: var(--surface-2); }
       <!-- JEUX -->
       <section data-view="jeux" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Jeux</h1><p id="games-sub">Révise en jouant et gagne de l'XP.</p></div>
+          <div><h1>🎮 Jeux</h1><p id="games-sub">Révise en jouant et gagne de l'XP.</p></div>
           <div class="filters" id="games-tabs" role="group" aria-label="Choisir les jeux">
-            <button aria-pressed="true" data-gt="devoirs">Mes devoirs</button>
-            <button aria-pressed="false" data-gt="matieres">Par matière</button>
+            <button aria-pressed="true" data-gt="devoirs">📚 Mes devoirs</button>
+            <button aria-pressed="false" data-gt="matieres">🧩 Par matière</button>
             <button aria-pressed="false" data-gt="next">Année prochaine</button>
           </div>
         </div>
@@ -1065,7 +1078,7 @@ const agoDate = ago => { const d = new Date(now); d.setDate(now.getDate() - ago)
 function periodWord() { const n = (REAL_PERIODS?.[PERIOD_IDX]?.name || "").toLowerCase(); return /semestre/.test(n) ? "ce semestre" : /trimestre/.test(n) || !REAL_PERIODS ? "ce trimestre" : "sur la période"; }
 function mountEcg(el, key, { h = 250, mini = false } = {}) {
   const pts = dailySeries(key);
-  if (!pts.length) { el.innerHTML = mini ? "" : `<p class="tip" style="padding:20px">Pas encore de note sur cette période.</p>`; return pts; }
+  if (!pts.length) { el.innerHTML = mini ? "" : `<p class="tip" style="padding:20px">Pas encore de note sur cette période. 📭</p>`; return pts; }
   const W = mini ? 260 : 640, H = mini ? 74 : h, pl = mini ? 8 : 34, pr = mini ? 16 : 22, pt = mini ? 10 : 46, pb = mini ? 10 : 28;
   const vs = pts.map(p => p.v), mn = Math.min(...vs), mx = Math.max(...vs), pad = Math.max(.15, (mx - mn) * .12);
   const lo = mn - pad, hi = mx + pad;
@@ -1089,7 +1102,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
   s += `<path class="eln" d="${d}"/><circle class="ehalo" cx="${last[0]}" cy="${last[1]}" r="${mini ? 11 : 16}"/><circle class="ebeat" cx="${last[0]}" cy="${last[1]}" r="${mini ? 5.5 : 8}"/>`;
   if (!mini) s += `<line class="ecross" x1="0" x2="0" y1="${pt - 10}" y2="${H - pb}" visibility="hidden"/><circle class="epick" r="6" visibility="hidden"/><rect class="ehit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
   s += `</svg>`;
-  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}" style="display:block;background:#141518;border-radius:${mini ? 14 : 20}px">${s}${mini ? "" : `<div class="ecg-read">${fmtN(cur)}<small>/20</small><em style="color:${delta >= 0 ? "#5DD3AE" : "#FF7A93"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
+  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}" style="display:block;background:linear-gradient(135deg,#5B3DF5 0%,#8E3BE8 55%,#E8479E 100%);border-radius:${mini ? 14 : 20}px">${s}${mini ? "" : `<div class="ecg-read">${fmtN(cur)}<small>/20</small><em style="color:${delta >= 0 ? "#B8FFE0" : "#FFD1DC"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
   const path = $(".eln", el);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && path.getTotalLength) {
     // CSS animation (not a transition): if animations are off, the whole line is simply shown
@@ -1629,17 +1642,23 @@ let calcT = null;
 function stopGames() { clearInterval(calcT); calcT = null; showStage(null); }
 $$("[data-back]").forEach(b => b.onclick = () => { stopGames(); renderGames(); });
 
+const SUBJ_EMO = { maths: "🔢", fr: "📖", ang: "🇬🇧", hg: "🏛️", svt: "🌱", pc: "⚗️", esp: "🇪🇸", all: "🇩🇪", lat: "🏺", mus: "🎵", art: "🎨", eps: "⚽", tech: "🛠️" };
+const subjEmo = s => SUBJ_EMO[s] || (/math/i.test(SUBJ[s]?.n) ? "🔢" : /fran/i.test(SUBJ[s]?.n) ? "📖" : /angl/i.test(SUBJ[s]?.n) ? "🇬🇧" : /espa/i.test(SUBJ[s]?.n) ? "🇪🇸" : /allem/i.test(SUBJ[s]?.n) ? "🇩🇪" : /hist|géo/i.test(SUBJ[s]?.n) ? "🏛️" : /svt|vie/i.test(SUBJ[s]?.n) ? "🌱" : /phys|chim/i.test(SUBJ[s]?.n) ? "⚗️" : /musi/i.test(SUBJ[s]?.n) ? "🎵" : /art/i.test(SUBJ[s]?.n) ? "🎨" : /sport|eps/i.test(SUBJ[s]?.n) ? "⚽" : /techno/i.test(SUBJ[s]?.n) ? "🛠️" : /latin/i.test(SUBJ[s]?.n) ? "🏺" : "🎯");
 function gameCard(g, extra = "") {
   const S = SUBJ[g.s];
-  return `<div class="card game-card"><div style="display:flex;gap:12px;align-items:center"><div class="ico" style="background:color-mix(in srgb, ${S.c} 16%, transparent);color:${S.c}">${g.i}</div><div style="min-width:0"><span class="label" style="color:${S.c}">${S.n}</span><h3>${g.t}</h3></div></div>${extra}<p>${g.d}</p>${g.id === "calc" ? `<p class="tip">Record : <b class="num">${store.get("rec.calc", 0)}</b></p>` : ""}<button class="btn" data-play="${g.id}">Jouer</button></div>`;
+  return `<div class="card game-card" style="--gc:${S.c}"><div style="display:flex;gap:12px;align-items:center"><div class="ico" aria-hidden="true">${subjEmo(g.s)}</div><div style="min-width:0"><span class="label" style="color:${S.c}">${S.n}</span><h3>${g.t}</h3></div></div>${extra}<p>${g.d}</p>${g.id === "calc" ? `<p class="tip">🏆 Record : <b class="num">${store.get("rec.calc", 0)}</b></p>` : ""}<button class="btn play" data-play="${g.id}">▶ Jouer</button></div>`;
 }
 function renderGames() {
   const todo = HW.filter(h => !hwDone()[h[0]]).sort((a, b) => a[2] - b[2]), vac = vacation(), p = prof();
   if (!gamesTab) gamesTab = vac ? "next" : todo.length ? "devoirs" : "matieres";
   $$("#games-tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.gt === gamesTab));
   const next = NEXT[niveauOf(p)] || "l'année prochaine";
-  $("[data-gt=next]").textContent = `Programme de ${next}`;
-  let h = "";
+  $("[data-gt=next]").textContent = `🚀 Programme de ${next}`;
+  const into = xp % 200, all = GAMES.filter(g => SUBJ[g.s]);
+  let h = `<div class="game-hero"><div style="min-width:0"><p class="gh-hi">Salut ${esc(p.name || "")} ! 👋</p><h2>Prêt·e à gagner de l'XP ?</h2>
+    <div class="gh-xp"><span>⭐ Niveau <b class="num">${lvlOf(xp)}</b></span><div class="gh-bar"><i style="width:${into / 2}%"></i></div><span class="num">${into}/200 XP</span></div>
+    <p class="gh-meta">🔥 ${STREAK} jour${STREAK > 1 ? "s" : ""} de suite · 🏆 Record calcul éclair : ${store.get("rec.calc", 0)}</p></div>
+    <button class="btn gh-play" type="button" data-play="${all.length ? all[Math.floor(Math.random() * all.length)].id : "ai-free"}">🎲 Jeu surprise</button></div>`;
   if (vac) h += `<div class="card" style="background:var(--sun-soft);border:0"><h2>C'est les vacances ${vac[2]} !</h2><p>Pas de devoirs : profites-en pour réviser le programme de l'année ou prendre de l'avance sur la ${next}.</p></div>`;
   if (gamesTab === "devoirs") {
     $("#games-sub").textContent = "Un jeu pour chacun de tes devoirs : réviser devient plus fun.";
@@ -1653,11 +1672,11 @@ function renderGames() {
     $("#games-sub").textContent = "Le programme de l'année, matière par matière. Plus de jeux pour les matières principales.";
     h += `<div class="card" style="background:var(--green-soft);border:0;grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><h3>Quiz IA sur le chapitre de ton choix</h3><p class="tip" style="color:var(--fg)">L'IA prépare 5 questions sur n'importe quel chapitre de ${niveauOf(p)}.</p></div><button class="btn green" data-play="ai-free">Créer un quiz</button></div>`;
     h += GAME_SUBJ.map(s => { const list = GAMES.filter(g => g.s === s), S = SUBJ[s];
-      return `<div class="grid" style="gap:10px"><div class="wtitle"><h2><span class="dot" style="width:12px;height:12px;background:${S.c}"></span>${S.n}</h2><span class="tip">${list.length} jeu${list.length > 1 ? "x" : ""}</span></div><div class="grid g-3">${list.map(g => gameCard(g)).join("")}</div></div>`; }).join("");
+      return `<div class="grid" style="gap:10px"><div class="wtitle"><h2><span aria-hidden="true">${subjEmo(s)}</span> ${S.n}</h2><span class="tip">${list.length} jeu${list.length > 1 ? "x" : ""}</span></div><div class="grid g-3">${list.map(g => gameCard(g)).join("")}</div></div>`; }).join("");
   } else {
     $("#games-sub").textContent = `Découvre en avance ce que tu vas apprendre en ${next}. L'IA crée un quiz d'initiation pour chaque chapitre.`;
     h += `<div class="grid g-3">${GAME_SUBJ.map(s => { const S = SUBJ[s];
-      return `<div class="card game-card"><div style="display:flex;gap:12px;align-items:center"><div class="ico" style="background:color-mix(in srgb, ${S.c} 16%, transparent);color:${S.c}">${TOPICS_NEXT[s].length}</div><div><span class="label" style="color:${S.c}">${S.n}</span><h3>Programme de ${next}</h3></div></div><div class="grid" style="gap:6px">${TOPICS_NEXT[s].map(t => `<button class="btn ghost small" style="justify-content:space-between;text-align:left" data-next="${s}|${esc(t)}"><span>${esc(t)}</span><span>Jouer</span></button>`).join("")}</div></div>`; }).join("")}</div>`;
+      return `<div class="card game-card" style="--gc:${S.c}"><div style="display:flex;gap:12px;align-items:center"><div class="ico" aria-hidden="true">${subjEmo(s)}</div><div><span class="label" style="color:${S.c}">${S.n}</span><h3>Programme de ${next}</h3></div></div><div class="grid" style="gap:6px">${TOPICS_NEXT[s].map(t => `<button class="btn ghost small" style="justify-content:space-between;text-align:left" data-next="${s}|${esc(t)}"><span>${esc(t)}</span><span>▶</span></button>`).join("")}</div></div>`; }).join("")}</div>`;
   }
   $("#game-menu").innerHTML = h;
 }
