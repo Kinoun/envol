@@ -728,6 +728,7 @@ let SUBJ = {
   eps: { n: "EPS", c: "#6B8E23", p: "M. Leroy" },
   arts: { n: "Arts plastiques", c: "#8D6E63", p: "Mme Morel" }
 };
+const BASE_SUBJ = { ...SUBJ };
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 // [day, start, end, subject, room, flag]
 let LESSONS = [
@@ -908,6 +909,7 @@ function renderHome() {
   $("#home-menu").innerHTML = MENU.length ? MENU.map(([k, v]) => `<div><span>${esc(k)}</span><b style="text-align:right">${esc(v)}</b></div>`).join("") : `<p class="tip">Pas de menu publié dans Pronote.</p>`;
   $("#home-docs").innerHTML = DOCS.map(([n, w]) => `<div class="doc"><span class="wi" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);flex:none"><svg width="16" height="16"><use href="#i-clip"/></svg></span><div style="min-width:0;overflow-wrap:anywhere">${esc(n)}<br><small>${esc(w)}</small></div></div>`).join("");
   const L = SUBJ[LAST_LESSON.s];
+  $("#home-lesson").closest(".card").hidden = !!REAL_LESSONS_ALL;
   $("#home-lesson").innerHTML = `<span class="chip" style="background:color-mix(in srgb, ${L.c} 16%, transparent);color:${L.c};justify-self:start">${L.n}</span><b>${LAST_LESSON.t}</b><p class="tip">${LAST_LESSON.d}</p><button class="btn small green" type="button" id="lesson-ai" style="justify-self:start">Réviser ce cours avec l'IA</button>`;
   $("#home-lesson").style.cssText = "display:grid;gap:8px";
   const lastMsg = allThreads()[0];
@@ -1997,7 +1999,25 @@ function setSyncLabel(text) {
 }
 const PN_PALETTE = ["#E0533D", "#2F7DD1", "#9B51E0", "#C98A00", "#138A6B", "#0E9AA7", "#D9467A", "#6B8E23", "#8D6E63", "#5A6383"];
 const pnKey = n => "p_" + String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_");
-const pnName = n => { n = String(n || "Cours").trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : n; };
+const PN_NAMES = [
+  [/^ed\.? ?physique.*sport|^e\.?p\.?s\.?$|education physique/i, "EPS"],
+  [/^sciences? (de la )?vie.*terre|^s\.?v\.?t\.?$/i, "SVT"],
+  [/^physique[- ]chimie/i, "Physique-Chimie"],
+  [/^histoire[- ]g[eé]o/i, "Histoire-Géo"],
+  [/^education musicale|^[ée]ducation musicale/i, "Éducation musicale"],
+  [/^arts? plastiques?/i, "Arts plastiques"],
+  [/^vie de classe/i, "Vie de classe"],
+  [/^accompagnement perso/i, "Accompagnement personnalisé"],
+  [/^enseignement moral|^e\.?m\.?c\.?$/i, "EMC"]
+];
+const PN_ACCENTS = { francais: "français", mathematiques: "mathématiques", geographie: "géographie", education: "éducation", technologie: "technologie", espagnol: "espagnol", allemand: "allemand", italien: "italien", grec: "grec", etude: "étude", etudes: "études", theatre: "théâtre", musicale: "musicale", sante: "santé", societe: "société", eleve: "élève", eleves: "élèves" };
+const pnName = n => {
+  n = String(n || "Cours").trim();
+  for (const [re, name] of PN_NAMES) if (re.test(n)) return name;
+  if (n !== n.toUpperCase()) return n;
+  const t = n.toLowerCase().replace(/\p{L}+/gu, w => PN_ACCENTS[w] || w).replace(/\s+lv\s*(\d)/i, " LV$1");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 const pnKind = t => /contr[ôo]le|\bDS\b|devoir surveill|devoir sur table/i.test(t) ? "controle" : /[ée]valuation|interro/i.test(t) ? "eval" : /\bDM\b|devoir maison|à rendre|a rendre/i.test(t) ? "dm" : /r[ée]vis/i.test(t) ? "revision" : "devoir";
 const dayIdx = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - monday) / 864e5); };
 let REAL_OVERALL = null, REAL_CLASS_OVERALL = null, REAL_PERIODS = null, REAL_LESSONS_ALL = null, REAL_WEEKS = [0], REAL_NEWS = null, PERIOD_IDX = 0;
@@ -2026,7 +2046,7 @@ function applyReal(data, syncedAt) {
 }
 function applyRealUnsafe(data, syncedAt) {
   if (!data) return;
-  SUBJ = {};
+  SUBJ = { ...BASE_SUBJ };
   const add = (name, color) => {
     const k = pnKey(name);
     if (!SUBJ[k]) SUBJ[k] = { n: pnName(name), c: color || PN_PALETTE[Object.keys(SUBJ).length % PN_PALETTE.length], p: "" };
