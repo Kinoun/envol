@@ -172,12 +172,18 @@ async function collect(session, child = 0) {
     for (const disc of items) {
       const m = await step(out, "message", () => pronote.discussionMessages(session, disc, false));
       out.discussions.push({
-        id: `d${i++}`, subject: disc.subject || "(sans objet)", creator: disc.creator || disc.recipientName || "",
+        id: `d${i++}`, ref: disc.participantsMessageID, subject: disc.subject || "(sans objet)", creator: disc.creator || disc.recipientName || "",
         date: iso(disc.date), unread: disc.numberOfMessagesUnread || 0, closed: !!disc.closed,
         messages: (m?.sents || []).map(x => ({ author: x.author?.name || null, date: iso(x.creationDate), content: text(x.content).slice(0, 6000), files: (x.files || []).map(f => f.name).filter(Boolean) }))
           .sort((a, b) => (a.date < b.date ? -1 : 1))
       });
     }
+  }
+
+  // People the student can write to (teachers), for new messages
+  if (out.account.kind !== "teacher") {
+    const list = await step(out, "destinataires", () => pronote.newDiscussionRecipients(session, pronote.EntityKind.Teacher));
+    out.recipients = (list || []).map(r => ({ id: r.id, name: r.name, subjects: (r.subjects || []).map(x => x.name).filter(Boolean), principal: !!r.isPrincipal }));
   }
 
   // News and canteen menu.
@@ -201,12 +207,13 @@ async function collect(session, child = 0) {
 // Pronote hands out a new reconnection token at every login and the old one stops working. The new token is
 // sent to the browser first, on its own line, before the slow data collection: if the page is closed or
 // reloaded during the collection, the student keeps a valid token and never has to scan a QR code again.
-async function streamResult(res, refresh, session, child) {
+async function streamResult(res, refresh, session, child, work) {
   res.statusCode = 200;
   res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.write(JSON.stringify({ refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier, kind: kindName(refresh.kind ?? session.information?.accountKind) } }) + "\n");
   try {
+    if (work) { await work(); return res.end(JSON.stringify({ ok: true }) + "\n"); }
     const data = await collect(session, child);
     res.end(JSON.stringify({ data, syncedAt: new Date().toISOString() }) + "\n");
   } catch (e) {
@@ -257,11 +264,31 @@ export default async function handler(req, res) {
     if (action === "login") {
       if (!password || typeof password !== "string") return json(res, 400, { error: "Mot de passe manquant." });
       refresh = await pronote.loginCredentials(session, { url: base, kind: accountKind, username, password, deviceUUID });
-    } else if (action === "sync") {
+    } else if (action === "sync" || action === "send") {
       if (!token || typeof token !== "string") return json(res, 400, { error: "Jeton manquant." });
       refresh = await pronote.loginToken(session, { url: base, kind: accountKind, username, token, deviceUUID, ...(typeof navigatorIdentifier === "string" && navigatorIdentifier ? { navigatorIdentifier } : {}) });
     } else {
       return json(res, 400, { error: "Action inconnue." });
+    }
+    if (action === "send") {
+      // Send a message: a reply in an existing discussion (ref), or a new discussion to teachers (to + subject)
+      const { ref, to, subject, content } = body;
+      const msg = String(content || "").trim().slice(0, 5000);
+      if (!msg) return json(res, 400, { error: "Message vide." });
+      return await streamResult(res, refresh, session, child, async () => {
+        if (ref) {
+          const d = await pronote.discussions(session);
+          const disc = (d?.items || []).find(x => x.participantsMessageID === ref);
+          if (!disc) throw Object.assign(new Error("discussion"), { name: "DiscussionNotFound" });
+          await pronote.discussionSendMessage(session, disc, msg);
+        } else {
+          const ids = Array.isArray(to) ? to.map(String) : [];
+          const list = await pronote.newDiscussionRecipients(session, pronote.EntityKind.Teacher);
+          const rec = list.filter(r => ids.includes(r.id));
+          if (!rec.length) throw Object.assign(new Error("recipients"), { name: "NoRecipient" });
+          await pronote.newDiscussion(session, String(subject || "").trim().slice(0, 120) || "(sans objet)", msg, rec);
+        }
+      });
     }
     return await streamResult(res, refresh, session, child);
   } catch (e) {
