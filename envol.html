@@ -1908,7 +1908,7 @@ async function pnCall(payload) {
 }
 function savePronote(d) {
   const c = store.get("pronote", {}) || {};
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID: c.deviceUUID || deviceId() });
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId() });
   store.set("pronote.data", { data: d.data, syncedAt: d.syncedAt });
   applyReal(d.data, d.syncedAt);
 }
@@ -1916,14 +1916,14 @@ async function pronoteLogin(url, username, password) {
   if (!url || !username || !password) throw new Error("Remplis l'adresse, l'identifiant et le mot de passe.");
   const deviceUUID = deviceId();
   const d = await pnCall({ action: "login", url, username, password, deviceUUID });
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID });
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || "", deviceUUID });
   savePronote(d);
   return d;
 }
 async function pronoteQr(qr, pin) {
   const deviceUUID = deviceId();
   const d = await pnCall({ action: "qr", qr, pin, deviceUUID });
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, deviceUUID });
+  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || "", deviceUUID });
   savePronote(d);
   return d;
 }
@@ -1973,18 +1973,36 @@ function stopQrCam() {
 let syncing = false;
 async function pronoteSync(manual) {
   const c = store.get("pronote", null); if (!c || syncing) return;
+  if (c.expired) { if (manual) reconnectPronote(); return; }
+  const lock = store.get("pronote.lock", 0);
+  if (Date.now() - lock < 45000) return; // another tab is already updating
+  store.set("pronote.lock", Date.now());
   syncing = true; setSyncLabel("Mise à jour depuis Pronote…");
-  try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, deviceUUID: c.deviceUUID })); if (manual) toast("Données Pronote à jour"); }
+  try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, navigatorIdentifier: c.navigatorIdentifier || "", deviceUUID: c.deviceUUID })); if (manual) toast("Données Pronote à jour"); }
   catch (e) {
-    setSyncLabel();
-    if (e.status === 401) toast("Ta connexion Pronote a expiré : déconnecte-toi puis reconnecte-toi.");
-    else if (manual) toast(e.message);
-  } finally { syncing = false; }
+    if (e.status === 401) { store.set("pronote", { ...c, expired: true }); setSyncLabel(); showExpired(); }
+    else { setSyncLabel(); if (manual) toast(e.message); }
+  } finally { syncing = false; store.set("pronote.lock", 0); }
+}
+function showExpired() {
+  $$("[data-view=edt] .sample-tag, [data-view=notes] .sample-tag, [data-view=devoirs] .sample-tag").forEach(el => {
+    el.textContent = "Connexion Pronote expirée : touche ici pour te reconnecter"; el.style.color = "var(--danger)"; el.style.borderColor = "var(--danger)";
+    el.onclick = reconnectPronote;
+  });
+  toast("Ta connexion Pronote a expiré. Reconnecte-toi avec un nouveau QR code.");
+}
+// Opens the sign-up directly on the QR-code step, keeping the student's profile
+function reconnectPronote() {
+  const p = prof();
+  showOnboarding();
+  Object.assign(ob, { name: p.name || "", niveau: p.niveau || niveauOf(p), classe: p.classe || "", school: p.school || null, uai: p.uai || null, method: "qr" });
+  ob.i = obSteps().indexOf("connect");
+  renderOb();
 }
 function setSyncLabel(text) {
   const c = store.get("pronote.data", null), t = c ? new Date(c.syncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
   $$("[data-view=edt] .sample-tag, [data-view=notes] .sample-tag, [data-view=devoirs] .sample-tag").forEach(el => {
-    el.textContent = text || `Pronote, à jour à ${t}`; el.style.borderStyle = "solid"; el.style.cursor = "pointer"; el.title = "Mettre à jour depuis Pronote";
+    el.textContent = text || `Pronote, à jour à ${t}`; el.style.borderStyle = "solid"; el.style.color = ""; el.style.borderColor = ""; el.style.cursor = "pointer"; el.title = "Mettre à jour depuis Pronote";
     el.onclick = () => pronoteSync(true);
   });
 }
@@ -2102,7 +2120,7 @@ $("#tt-today").onclick = () => { TT_OFF = 0; renderTT(); };
 /* ---------- Boot ---------- */
 renderXP(); renderTT(); renderNotes(); renderHW(); applyProfile(); route();
 if (!store.get("profile", null)) showOnboarding();
-else if (store.get("pronote", null)) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); pronoteSync(); }
+else if (store.get("pronote", null)) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); if (store.get("pronote", {}).expired) showExpired(); else pronoteSync(); }
 (async () => {
   try { sample = await window.claude?.use?.("sample") ?? null; } catch { sample = null; }
   sampleReady = true;

@@ -183,7 +183,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "Méthode non autorisée." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  const { action, url, username, password, token, deviceUUID, qr, pin } = body || {};
+  const { action, url, username, password, token, deviceUUID, qr, pin, navigatorIdentifier } = body || {};
 
   // QR code login: works for every school, including those that only allow login through an ENT.
   if (action === "qr") {
@@ -222,7 +222,7 @@ export default async function handler(req, res) {
       refresh = await pronote.loginCredentials(session, { url: base, kind: pronote.AccountKind.STUDENT, username, password, deviceUUID });
     } else if (action === "sync") {
       if (!token || typeof token !== "string") return json(res, 400, { error: "Jeton manquant." });
-      refresh = await pronote.loginToken(session, { url: base, kind: pronote.AccountKind.STUDENT, username, token, deviceUUID });
+      refresh = await pronote.loginToken(session, { url: base, kind: pronote.AccountKind.STUDENT, username, token, deviceUUID, ...(typeof navigatorIdentifier === "string" && navigatorIdentifier ? { navigatorIdentifier } : {}) });
     } else {
       return json(res, 400, { error: "Action inconnue." });
     }
