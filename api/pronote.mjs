@@ -15,8 +15,12 @@ process.env.TZ = "Europe/Paris";
 
 // Pronote 2026 ends its start-up script with "Start ({...});} catch", where Pawnote 1.6.2 expects
 // "Start ({...})} catch": without that ";" Pawnote can read the session again. Same request as Pawnote's own fetcher.
+const MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 PRONOTE Mobile APP Version/2.0.11";
 const fetcher = async req => {
-  const r = await fetch(req.url.href, { redirect: req.redirect ?? "follow", headers: req.headers ?? {}, method: req.method ?? "GET", body: req.content });
+  // PRONOTE checks that every request comes from its mobile app (same User-Agent as Papillon).
+  const headers = { ...(req.headers instanceof Headers ? Object.fromEntries(req.headers) : req.headers || {}), "User-Agent": MOBILE_UA };
+  const method = req.method ?? "GET";
+  const r = await fetch(req.url.href, { redirect: req.redirect ?? "follow", headers, method, body: method !== "GET" ? req.content : undefined, signal: AbortSignal.timeout(25000) });
   let content = await r.text();
   if (content.includes("Start")) content = content.replace(/(Start\s*\([^)]*\))\s*;\s*\}\s*catch/g, "$1}catch");
   return { status: r.status, content, headers: r.headers };
