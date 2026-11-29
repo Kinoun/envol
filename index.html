@@ -289,9 +289,10 @@ button.subj:hover { background: var(--surface-2); }
 .ecg .eg1 { stroke: rgba(57,255,156,.07); stroke-width: 1; }
 .ecg .eg2 { stroke: rgba(57,255,156,.16); stroke-width: 1; }
 .ecg .eax { fill: #6FCFA2; font-size: 11px; font-family: var(--font-body); font-weight: 700; }
-.ecg .eln { fill: none; stroke: #39FF9C; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px #39FF9C) drop-shadow(0 0 8px rgba(57,255,156,.6)); }
+.ecg .eln { fill: none; stroke: #39FF9C; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ecg .eglow { fill: none; stroke: rgba(57,255,156,.28); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
 .ecg .ecross { stroke: rgba(57,255,156,.5); stroke-dasharray: 3 4; }
-.ecg .ebeat { fill: #B6FFD9; filter: drop-shadow(0 0 6px #39FF9C); transform-box: fill-box; transform-origin: center; animation: ebeat 1.1s ease-in-out infinite; }
+.ecg .ebeat { fill: #B6FFD9; stroke: rgba(57,255,156,.45); stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: ebeat 1.1s ease-in-out infinite; }
 @keyframes edraw { from { stroke-dashoffset: var(--L); } to { stroke-dashoffset: 0; } }
 @keyframes ebeat { 0%, 100% { transform: scale(1); opacity: 1; } 45% { transform: scale(1.9); opacity: .55; } }
 .ecg-read { position: absolute; top: 8px; right: 14px; display: flex; gap: 6px; align-items: baseline; color: #39FF9C; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; text-shadow: 0 0 10px rgba(57,255,156,.7); }
@@ -1103,7 +1104,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
     for (let ago = a0; ago >= a1; ago--) { const dt = agoDate(ago); if (dt.getDate() === 1 || ago === a0) { const k = dt.getMonth(); if (seen.has(k)) continue; seen.add(k); s += `<text class="eax" x="${x(ago)}" y="${H - 7}" text-anchor="${ago === a0 ? "start" : "middle"}">${dt.toLocaleDateString("fr-FR", { month: "short" })}</text>`; } }
     if (a1 === 0) s += `<text class="eax" x="${x(0)}" y="${H - 7}" text-anchor="end">auj.</text>`;
   }
-  s += `<path class="eln" d="${d}"/><circle class="ebeat" cx="${xe}" cy="${y(prev)}" r="${mini ? 3.5 : 5}"/>`;
+  s += `<path class="eglow" d="${d}"/><path class="eln" d="${d}"/><circle class="ebeat" cx="${xe}" cy="${y(prev)}" r="${mini ? 3.5 : 5}"/>`;
   if (!mini) s += `<line class="ecross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><rect class="ehit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
   s += `</svg>`;
   const delta = prev - pts[0].v;
