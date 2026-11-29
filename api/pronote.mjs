@@ -87,7 +87,7 @@ async function collect(session) {
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
   // Timetable: week by week (last week to 3 weeks ahead), every kind of slot, canceled ones included.
-  if (tabs.has(pronote.TabLocation.Timetable)) {
+  {
     const seen = new Set();
     for (let w = -1; w <= 3; w++) {
       const weekStart = addDays(monday, 7 * w);
@@ -111,7 +111,7 @@ async function collect(session) {
   }
 
   // Homework: from last week to 4 weeks ahead.
-  if (tabs.has(pronote.TabLocation.Assignments)) {
+  {
     const list = await step(out, "devoirs", () => pronote.assignmentsFromIntervals(session, addDays(monday, -7), addDays(monday, 35)));
     out.assignments = (list || []).map(a => ({
       id: a.id, subject: a.subject?.name || "", color: a.backgroundColor || null,
@@ -147,7 +147,7 @@ async function collect(session) {
   }
 
   // Messages: the 25 most recent discussions, read without marking them as read.
-  if (tabs.has(pronote.TabLocation.Discussions) && auth.canReadDiscussions !== false) {
+  if (auth.canReadDiscussions !== false) {
     const d = await step(out, "messagerie", () => pronote.discussions(session));
     const items = (d?.items || []).slice().sort((a, b) => b.date - a.date).slice(0, 25);
     let i = 0;
@@ -163,11 +163,11 @@ async function collect(session) {
   }
 
   // News and canteen menu.
-  if (tabs.has(pronote.TabLocation.News)) {
+  {
     const n = await step(out, "actualités", () => pronote.news(session));
     out.news = (n?.items || []).filter(x => x.is === "information").slice(0, 15).map(x => ({ title: x.title || "Information", author: x.author || "", date: iso(x.startDate), content: text(x.content).slice(0, 3000) }));
   }
-  if (tabs.has(pronote.TabLocation.Menus)) {
+  {
     const day = session.instance.nextBusinessDay || now;
     const wm = await step(out, "cantine", () => pronote.menus(session, day));
     const menu = wm?.days?.find(x => x.lunch) || null;
