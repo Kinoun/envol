@@ -401,6 +401,7 @@ button.subj:hover { background: var(--surface-2); }
 .tile svg { width: 22px; height: 22px; color: var(--accent); margin-bottom: 6px; }
 .tile.ai { background: var(--sun-soft); border-color: var(--sun); }
 .tile.ai svg { color: var(--ai-ink); }
+@media (max-width: 640px) { .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 128px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; } .tile { min-height: 82px; scroll-snap-align: start; } }
 .tile small { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1280px) { .home-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .home-cards > :nth-child(2) { grid-row: span 2; } }
