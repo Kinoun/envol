@@ -1092,7 +1092,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
   const xe = Math.max(x(a1), x(pts.at(-1).ago) + bw * .5 + 2);
   d += ` L${xe.toFixed(1)} ${y(prev).toFixed(1)}`;
   const id = "g" + Math.random().toString(36).slice(2, 7);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ta moyenne jour après jour : ${fmtN(pts[0].v)} au début, ${fmtN(prev)} aujourd'hui">
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;aspect-ratio:${W}/${H}" role="img" aria-label="Ta moyenne jour après jour : ${fmtN(pts[0].v)} au début, ${fmtN(prev)} aujourd'hui">
     <defs><pattern id="${id}s" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" class="eg1"/></pattern>
     <pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#${id}s)"/><path d="M40 0H0V40" fill="none" class="eg2"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="url(#${id})"/>`;
@@ -1106,7 +1106,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
   if (!mini) s += `<line class="ecross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><rect class="ehit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
   s += `</svg>`;
   const delta = prev - pts[0].v;
-  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}">${s}${mini ? "" : `<div class="ecg-read"><span class="heart" aria-hidden="true">♥</span> ${fmtN(prev)}<small>/20</small><em style="color:${delta >= 0 ? "#39FF9C" : "#FF6B8A"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
+  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}" style="display:block">${s}${mini ? "" : `<div class="ecg-read"><span class="heart" aria-hidden="true">♥</span> ${fmtN(prev)}<small>/20</small><em style="color:${delta >= 0 ? "#39FF9C" : "#FF6B8A"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
   const path = $(".eln", el);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && path.getTotalLength) {
     const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L;
