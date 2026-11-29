@@ -2437,7 +2437,7 @@ async function pronoteSync(manual) {
 }
 function showExpired() {
   $$("[data-view=edt] .sample-tag, [data-view=notes] .sample-tag, [data-view=devoirs] .sample-tag").forEach(el => {
-    el.textContent = "Connexion Pronote expirée : touche ici pour te reconnecter"; el.style.color = "var(--danger)"; el.style.borderColor = "var(--danger)";
+    el.textContent = "Connexion Pronote expirée : touche ici pour te reconnecter"; el.style.color = "#D52A43"; el.style.background = "#fff"; el.style.borderColor = "#fff"; el.style.cursor = "pointer";
     el.onclick = reconnectPronote;
   });
   toast("Ta connexion Pronote a expiré. Reconnecte-toi avec un nouveau QR code.");
