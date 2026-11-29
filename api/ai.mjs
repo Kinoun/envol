@@ -42,7 +42,10 @@ async function viaGateway({ apiKey, max_tokens, messages }) {
   let last;
   for (let i = gatewayStart; i < GATEWAY_MODELS.length; i++) {
     try {
-      const r = await client.messages.create({ model: GATEWAY_MODELS[i], max_tokens, system: SYSTEM, messages });
+      // Short answers first: no long "reasoning" before answering (the model may refuse the option: then without it)
+      let r;
+      try { r = await client.messages.create({ model: GATEWAY_MODELS[i], max_tokens, system: SYSTEM, messages, thinking: { type: "disabled" } }); }
+      catch (e) { if (!(e instanceof Anthropic.BadRequestError)) throw e; r = await client.messages.create({ model: GATEWAY_MODELS[i], max_tokens, system: SYSTEM, messages }); }
       if (i !== gatewayStart) console.log("ai model", GATEWAY_MODELS[i]);
       gatewayStart = i; return r;
     } catch (e) {
