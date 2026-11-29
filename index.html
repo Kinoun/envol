@@ -1792,6 +1792,7 @@ function renderOb() {
         <li>Choisis un <b>code à 4 chiffres</b> : Pronote affiche un QR code, valable 10 minutes.</li>
         <li>Ici, <b>scanne ce QR code</b> avec la caméra, ou importe une photo ou une capture d'écran.</li>
       </ol>
+      <p class="tip"><b>Le plus simple sur ordinateur :</b> fais une capture du QR code (Cmd+Maj+Ctrl+4 sur Mac, Windows+Maj+S sur PC), puis appuie sur <b>Cmd+V</b> (ou Ctrl+V) ici.</p>
       <div class="row"><button class="btn" type="button" id="qr-cam">Scanner avec la caméra</button><label class="btn ghost" for="qr-file" style="cursor:pointer">Importer une image</label><input type="file" id="qr-file" accept="image/*" hidden></div>
       <video id="qr-video" playsinline muted hidden style="width:100%;max-height:50vh;border-radius:14px;background:#000"></video>
       <p class="tip" id="qr-state" aria-live="polite" style="font-weight:700">${ob.qr ? "QR code lu. Tape maintenant ton code à 4 chiffres." : ""}</p>
@@ -1837,6 +1838,14 @@ function renderOb() {
       try { const t = await qrFromFile(f); if (t) found(t); else { state.textContent = "Aucun QR code trouvé sur cette image. Recadre-la sur le QR code et réessaie."; state.style.color = "var(--danger)"; } }
       catch (x) { state.textContent = x.message; state.style.color = "var(--danger)"; }
       e.target.value = "";
+    };
+    document.onpaste = async e => {
+      if ($("#onb").hidden || !$("#qr-go")) return;
+      const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile();
+      if (!f) return;
+      e.preventDefault(); state.style.color = ""; state.textContent = "Lecture de la capture…";
+      try { const t = await qrFromFile(f); if (t) found(t); else { state.textContent = "Aucun QR code trouvé sur cette capture. Recadre-la sur le QR code."; state.style.color = "var(--danger)"; } }
+      catch (x) { state.textContent = x.message; state.style.color = "var(--danger)"; }
     };
     $("#qr-cam").onclick = async () => {
       state.style.color = ""; state.textContent = "Ouverture de la caméra…";

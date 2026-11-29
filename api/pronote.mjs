@@ -233,7 +233,7 @@ export default async function handler(req, res) {
     });
   } catch (e) {
     const { status, message, code } = explain(e);
-    console.error("pronote", action, code); // never logs credentials or tokens
+    console.error("pronote", action, code, String(e?.message || "").slice(0, 160)); // never logs credentials or tokens
     if (action === "login" && code === "PageUnavailableError")
       return json(res, 403, { error: "La connexion directe avec identifiant et mot de passe n'a pas marché : ton établissement passe peut-être par un ENT. Essaie plutôt avec le QR code Pronote.", code: "DirectLoginDisabled" });
     return json(res, status, { error: message, code });

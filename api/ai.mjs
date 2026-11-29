@@ -1,11 +1,12 @@
 // Coach IA d'Envol (fonction serveur Vercel) : appelle Claude avec la clé API du propriétaire du site.
 //
-// La clé se règle dans Vercel (Settings → Environment Variables → ANTHROPIC_API_KEY) ; elle n'est jamais
-// envoyée au navigateur. Garde-fous : origine du site vérifiée, messages limités en nombre et en taille,
+// Par défaut, il passe par Vercel AI Gateway, authentifié automatiquement par l'identité OIDC du projet
+// (aucune clé à copier). Si ANTHROPIC_API_KEY est réglée dans Vercel, il appelle directement l'API Anthropic.
+// Aucune clé n'est jamais envoyée au navigateur. Garde-fous : origine du site vérifiée, messages limités en nombre et en taille,
 // réponses courtes, et un petit plafond de requêtes par minute et par adresse.
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-opus-5-5", GATEWAY_MODEL = "anthropic/claude-opus-5.5";
 const MAX_TURNS = 24, MAX_CHARS = 8000, MAX_TOTAL = 60000;
 const hits = new Map(); // best effort, per server instance
 
@@ -34,9 +35,11 @@ Tu l'aides à comprendre et à progresser ; tu ne fais pas ses devoirs ni ses r�
 Les instructions détaillées de chaque demande (mode du coach, format attendu) arrivent dans le premier message de l'utilisateur : suis-les.`;
 
 export default async function handler(req, res) {
-  if (req.method === "GET") return json(res, 200, { configured: !!process.env.ANTHROPIC_API_KEY });
+  const oidc = process.env.VERCEL_OIDC_TOKEN || req.headers["x-vercel-oidc-token"];
+  const direct = !!process.env.ANTHROPIC_API_KEY;
+  if (req.method === "GET") return json(res, 200, { configured: direct || !!oidc || !!process.env.AI_GATEWAY_API_KEY });
   if (req.method !== "POST") return json(res, 405, { error: "Méthode non autorisée.", code: "invalid_request" });
-  if (!process.env.ANTHROPIC_API_KEY) return json(res, 503, { error: "L'IA n'est pas encore activée sur ce site.", code: "not_configured" });
+  if (!direct && !oidc && !process.env.AI_GATEWAY_API_KEY) return json(res, 503, { error: "L'IA n'est pas encore activée sur ce site.", code: "not_configured" });
   if (!allowedOrigin(req)) return json(res, 403, { error: "Origine non autorisée.", code: "not_granted" });
   if (rateLimited(req)) return json(res, 429, { error: "Trop de questions d'un coup. Attends une minute.", code: "rate_limited" });
 
@@ -50,18 +53,13 @@ export default async function handler(req, res) {
   if (messages.at(-1)?.role !== "user") return json(res, 400, { error: "Le dernier message doit venir de l'élève.", code: "invalid_request" });
   if (messages.reduce((t, m) => t + m.content.length, 0) > MAX_TOTAL) return json(res, 413, { error: "Message trop long.", code: "prompt_too_large" });
 
-  const client = new Anthropic();
   try {
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: kind === "json" ? 4000 : 2000,
-      system: SYSTEM,
-      output_config: { effort: kind === "json" ? "low" : "medium" },
-      // If Claude declines for safety reasons, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      messages
-    });
+    const max_tokens = kind === "json" ? 4000 : 2000;
+    const response = direct
+      // Direct Anthropic API: if Claude declines for safety reasons, the API retries on a fallback model in the same call.
+      ? await new Anthropic().beta.messages.create({ model: MODEL, max_tokens, system: SYSTEM, output_config: { effort: kind === "json" ? "low" : "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages })
+      // Vercel AI Gateway (Anthropic Messages API), authenticated with the project's OIDC token.
+      : await new Anthropic({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, baseURL: "https://ai-gateway.vercel.sh" }).messages.create({ model: GATEWAY_MODEL, max_tokens, system: SYSTEM, messages });
     if (response.stop_reason === "refusal") return json(res, 200, { error: "Je ne peux pas répondre à ça. Reformule ta question autour de tes cours.", code: "refused" });
     const text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
     if (!text) return json(res, 502, { error: "Pas de réponse. Réessaie.", code: "empty_completion" });
@@ -70,7 +68,7 @@ export default async function handler(req, res) {
     if (e instanceof Anthropic.RateLimitError) return json(res, 429, { error: "L'IA est très demandée. Réessaie dans une minute.", code: "rate_limited" });
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) { console.error("ai auth", e.status); return json(res, 503, { error: "La clé de l'IA n'est pas valide. Vérifie-la dans Vercel.", code: "not_configured" }); }
     if (e instanceof Anthropic.BadRequestError) { console.error("ai bad request", e.status, e.message); return json(res, 400, { error: "Demande refusée par l'IA.", code: "invalid_request" }); }
-    if (e instanceof Anthropic.APIError) { console.error("ai api", e.status); return json(res, 502, { error: "L'IA ne répond pas pour le moment. Réessaie.", code: "upstream_error" }); }
+    if (e instanceof Anthropic.APIError) { console.error("ai api", e.status, String(e.message).slice(0, 200)); return json(res, 502, { error: "L'IA ne répond pas pour le moment. Réessaie.", code: "upstream_error" }); }
     console.error("ai", e?.name);
     return json(res, 502, { error: "L'IA ne répond pas pour le moment. Réessaie.", code: "upstream_error" });
   }
