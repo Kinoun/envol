@@ -10,6 +10,9 @@
 // - cette fonction ne garde rien entre deux appels.
 import * as pronote from "@blockshub/pawnote-lts";
 
+// Pronote sends Paris local times: read them as Paris time, not as the server's UTC.
+process.env.TZ = "Europe/Paris";
+
 // Pronote 2026 ends its start-up script with "Start ({...});} catch", where Pawnote 1.6.2 expects
 // "Start ({...})} catch": without that ";" Pawnote can read the session again. Same request as Pawnote's own fetcher.
 const fetcher = async req => {
@@ -53,67 +56,125 @@ function explain(e) {
 }
 
 const num = v => (v && v.kind === 0 && Number.isFinite(v.points) ? v.points : null); // GradeKind 0 = vraie note
-const iso = d => (d instanceof Date ? d.toISOString() : null);
-const safe = async p => { try { return await p; } catch { return null; } };
+const iso = d => (d instanceof Date && !isNaN(d) ? d.toISOString() : null);
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const text = html => String(html || "")
+  .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li)>/gi, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+  .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// Every request goes through here: one at a time, with a short pause, and a failure in one
+// section never stops the others (it is reported in `errors` instead).
+async function step(out, label, fn) {
+  try { const v = await fn(); await pause(150); return v; }
+  catch (e) { out.errors.push(`${label}: ${e?.name || "Error"}`); await pause(300); return null; }
+}
 
 async function collect(session) {
   const res = session.userResource;
   const tabs = res.tabs;
+  const auth = session.user?.authorizations || {};
   const out = {
     student: { name: res.name, className: res.className || "", establishment: res.establishmentName || "" },
-    lessons: [], assignments: [], periods: [], absences: 0, delays: 0, holidays: []
+    lessons: [], assignments: [], periods: [], discussions: [], news: [], menu: null,
+    absences: 0, delays: 0, punishments: 0, holidays: [], weeks: [], errors: []
   };
   out.holidays = (session.instance.holidays || []).map(h => ({ name: h.name, start: iso(h.startDate), end: iso(h.endDate) }));
 
   const now = new Date();
   const monday = new Date(now); monday.setHours(0, 0, 0, 0);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const in3w = new Date(monday); in3w.setDate(in3w.getDate() + 21);
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
+  // Timetable: week by week (last week to 3 weeks ahead), every kind of slot, canceled ones included.
   if (tabs.has(pronote.TabLocation.Timetable)) {
-    const tt = await safe(pronote.timetableFromIntervals(session, monday, in3w));
-    if (tt) {
-      pronote.parseTimetable(session, tt, { withCanceledClasses: true, withPlannedClasses: true, withSuperposedCanceledClasses: false });
-      out.lessons = tt.classes.filter(c => c.is === "lesson").map(c => ({
-        start: iso(c.startDate), end: iso(c.endDate), subject: c.subject?.name || c.status || "Cours",
-        color: c.backgroundColor || null, teachers: c.teacherNames || [], rooms: c.classrooms || [],
-        canceled: !!c.canceled, test: !!c.test, status: c.status || ""
-      }));
+    const seen = new Set();
+    for (let w = -1; w <= 3; w++) {
+      const weekStart = addDays(monday, 7 * w);
+      const wn = pronote.translateToWeekNumber(weekStart, session.instance.firstMonday);
+      if (wn < 1 || wn > 62) continue;
+      const tt = await step(out, `edt semaine ${wn}`, () => pronote.timetableFromWeek(session, wn));
+      if (!tt) continue;
+      try { pronote.parseTimetable(session, tt, { withCanceledClasses: true, withPlannedClasses: true, withSuperposedCanceledClasses: true }); }
+      catch (e) { out.errors.push(`edt semaine ${wn} (lecture): ${e?.name || "Error"}`); continue; }
+      out.weeks.push(iso(weekStart));
+      for (const c of tt.classes) {
+        const key = `${c.id}|${iso(c.startDate)}`;
+        if (seen.has(key)) continue; seen.add(key);
+        const base = { start: iso(c.startDate), end: iso(c.endDate), color: c.backgroundColor || null, notes: c.notes || "" };
+        if (c.is === "lesson") out.lessons.push({ ...base, kind: "lesson", subject: c.subject?.name || c.status || "Cours", teachers: c.teacherNames || [], rooms: c.classrooms || [], groups: c.groupNames || [], canceled: !!c.canceled, exempted: !!c.exempted, test: !!c.test, status: c.status || "" });
+        else if (c.is === "activity") out.lessons.push({ ...base, kind: "activity", subject: c.title || "Activité", teachers: c.attendants || [], rooms: c.resourceValue ? [c.resourceValue] : [], canceled: false, test: false, status: "" });
+        else if (c.is === "detention") out.lessons.push({ ...base, kind: "detention", subject: c.title || "Retenue", teachers: c.teacherNames || [], rooms: c.classrooms || [], canceled: false, test: false, status: "Retenue" });
+      }
     }
+    out.lessons.sort((a, b) => (a.start < b.start ? -1 : 1));
   }
 
+  // Homework: from last week to 4 weeks ahead.
   if (tabs.has(pronote.TabLocation.Assignments)) {
-    const from = new Date(now); from.setHours(0, 0, 0, 0);
-    const list = await safe(pronote.assignmentsFromIntervals(session, from, in3w));
+    const list = await step(out, "devoirs", () => pronote.assignmentsFromIntervals(session, addDays(monday, -7), addDays(monday, 35)));
     out.assignments = (list || []).map(a => ({
       id: a.id, subject: a.subject?.name || "", color: a.backgroundColor || null,
-      text: String(a.description || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(),
-      due: iso(a.deadline), done: !!a.done, minutes: a.length || null
+      text: text(a.description), due: iso(a.deadline), done: !!a.done, minutes: a.length || null
     }));
   }
 
+  // Grades: every period, with Pronote's own averages.
   const gradesTab = tabs.get(pronote.TabLocation.Grades);
   if (gradesTab) {
     for (const period of gradesTab.periods) {
-      const ov = await safe(pronote.gradesOverview(session, period));
+      const ov = await step(out, `notes ${period.name}`, () => pronote.gradesOverview(session, period));
       if (!ov) continue;
       out.periods.push({
-        name: period.name, start: iso(period.startDate), end: iso(period.endDate),
+        id: period.id, name: period.name, start: iso(period.startDate), end: iso(period.endDate),
         isDefault: gradesTab.defaultPeriod?.id === period.id,
         overall: num(ov.overallAverage), classOverall: num(ov.classAverage),
-        subjects: ov.subjectsAverages.map(s => ({ name: s.subject.name, color: s.backgroundColor || null, student: num(s.student), classAvg: num(s.class_average), outOf: num(s.outOf) ?? 20 })),
+        subjects: ov.subjectsAverages.map(s => ({ name: s.subject.name, color: s.backgroundColor || null, student: num(s.student), classAvg: num(s.class_average), max: num(s.max), min: num(s.min), outOf: num(s.outOf) ?? 20 })),
         grades: ov.grades.filter(g => num(g.value) !== null).map(g => ({
           subject: g.subject.name, title: g.comment || "Évaluation", value: num(g.value), outOf: num(g.outOf) ?? 20,
-          coef: g.coefficient ?? 1, date: iso(g.date), classAvg: num(g.average), isBonus: !!g.isBonus, isOptional: !!g.isOptional
+          coef: g.coefficient ?? 1, date: iso(g.date), classAvg: num(g.average), max: num(g.max), min: num(g.min),
+          isBonus: !!g.isBonus, isOptional: !!g.isOptional
         }))
       });
     }
   }
 
+  // School life: absences, delays, punishments.
   const nbTab = tabs.get(pronote.TabLocation.Notebook);
   if (nbTab?.defaultPeriod) {
-    const nb = await safe(pronote.notebook(session, nbTab.defaultPeriod));
-    if (nb) { out.absences = nb.absences.length; out.delays = nb.delays.length; }
+    const nb = await step(out, "vie scolaire", () => pronote.notebook(session, nbTab.defaultPeriod));
+    if (nb) { out.absences = nb.absences.length; out.delays = nb.delays.length; out.punishments = nb.punishments.length; }
+  }
+
+  // Messages: the 25 most recent discussions, read without marking them as read.
+  if (tabs.has(pronote.TabLocation.Discussions) && auth.canReadDiscussions !== false) {
+    const d = await step(out, "messagerie", () => pronote.discussions(session));
+    const items = (d?.items || []).slice().sort((a, b) => b.date - a.date).slice(0, 25);
+    let i = 0;
+    for (const disc of items) {
+      const m = await step(out, "message", () => pronote.discussionMessages(session, disc, false));
+      out.discussions.push({
+        id: `d${i++}`, subject: disc.subject || "(sans objet)", creator: disc.creator || disc.recipientName || "",
+        date: iso(disc.date), unread: disc.numberOfMessagesUnread || 0, closed: !!disc.closed,
+        messages: (m?.sents || []).map(x => ({ author: x.author?.name || null, date: iso(x.creationDate), content: text(x.content).slice(0, 6000), files: (x.files || []).map(f => f.name).filter(Boolean) }))
+          .sort((a, b) => (a.date < b.date ? -1 : 1))
+      });
+    }
+  }
+
+  // News and canteen menu.
+  if (tabs.has(pronote.TabLocation.News)) {
+    const n = await step(out, "actualités", () => pronote.news(session));
+    out.news = (n?.items || []).filter(x => x.is === "information").slice(0, 15).map(x => ({ title: x.title || "Information", author: x.author || "", date: iso(x.startDate), content: text(x.content).slice(0, 3000) }));
+  }
+  if (tabs.has(pronote.TabLocation.Menus)) {
+    const day = session.instance.nextBusinessDay || now;
+    const wm = await step(out, "cantine", () => pronote.menus(session, day));
+    const menu = wm?.days?.find(x => x.lunch) || null;
+    if (menu) {
+      const names = a => (a || []).map(f => f.name).filter(Boolean).join(", ");
+      out.menu = { date: iso(menu.date), entry: names(menu.lunch.entry), main: names(menu.lunch.main), side: names(menu.lunch.side), cheese: names(menu.lunch.fromage), dessert: names(menu.lunch.dessert) };
+    }
   }
   return out;
 }

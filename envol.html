@@ -512,8 +512,8 @@ button.subj:hover { background: var(--surface-2); }
           <div class="card"><div class="wtitle"><h2>Actualités</h2></div><div class="grid" style="gap:12px" id="home-news"></div></div>
           <div class="grid" style="gap:16px">
             <div class="card"><div class="wtitle"><h2>Absences et retards</h2></div>
-              <div class="vs-grid"><div><b class="num" id="vs-abs">0</b><small>absence</small></div><div><b class="num" id="vs-del">1</b><small>retard</small></div><div><b class="num">2</b><small>encouragements</small></div></div>
-              <p class="tip">Pas de punition ce trimestre. Continue comme ça !</p></div>
+              <div class="vs-grid"><div><b class="num" id="vs-abs">0</b><small>absence</small></div><div><b class="num" id="vs-del">1</b><small>retard</small></div><div id="vs-third"><b class="num">2</b><small>encouragements</small></div></div>
+              <p class="tip" id="vs-note">Pas de punition ce trimestre. Continue comme ça !</p></div>
             <div class="card"><div class="wtitle"><h2>Casier numérique</h2></div><div class="grid" style="gap:10px" id="home-docs"></div></div>
           </div>
         </div>
@@ -522,7 +522,8 @@ button.subj:hover { background: var(--surface-2); }
       <!-- EMPLOI DU TEMPS -->
       <section data-view="edt" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Emploi du temps</h1><p id="edt-sub"></p></div>
+          <div><h1>Emploi du temps</h1><p id="edt-sub"></p>
+            <div class="row" style="margin-top:8px;gap:6px"><button class="btn small ghost" type="button" id="tt-prev" hidden>Semaine précédente</button><button class="btn small ghost" type="button" id="tt-today" hidden>Cette semaine</button><button class="btn small ghost" type="button" id="tt-next" hidden>Semaine suivante</button></div></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
         <div class="card" id="edt-alerts"></div>
@@ -534,7 +535,8 @@ button.subj:hover { background: var(--surface-2); }
       <!-- NOTES -->
       <section data-view="notes" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Mes notes</h1><p id="notes-period">1er trimestre, moyennes sur 20</p></div>
+          <div><h1>Mes notes</h1><p id="notes-period">1er trimestre, moyennes sur 20</p>
+            <div class="field" id="period-field" hidden style="margin-top:8px;max-width:260px"><label class="label" for="period-sel">Période</label><select id="period-sel"></select></div></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
         <div class="card">
@@ -551,7 +553,7 @@ button.subj:hover { background: var(--surface-2); }
         <div class="grid g-2">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap">
-              <div><span class="label">Moyenne générale</span><div class="avg-big num" id="avg-gen"></div></div>
+              <div><span class="label">Moyenne générale</span><div class="avg-big num" id="avg-gen"></div><small class="tip" id="avg-note" style="display:block;max-width:34ch"></small></div>
               <div style="text-align:right"><span class="label">Classe</span><div class="num" style="font-weight:800;font-size:1.2rem" id="avg-class"></div></div>
             </div>
             <div class="legend"><span>Barre : ta moyenne</span><span>Trait : moyenne de la classe</span></div>
@@ -826,19 +828,19 @@ const fmtN = n => n == null || !Number.isFinite(n) ? "–" : (Math.round(n * 100
 
 /* ---------- Home ---------- */
 const prof = () => store.get("profile", null) || { name: "Léa", classe: "4e B" };
-const NEWS = [
+let NEWS = [
   ["Collecte solidaire", "Jusqu'au 5 décembre, dépose des conserves et produits d'hygiène au CDI pour la banque alimentaire."],
   ["Le CDI change d'horaires", "Il est maintenant ouvert le mercredi de 13h à 16h pour travailler au calme."]
 ];
 const POLL = { q: "Quel thème pour la journée banalisée de juin ?", o: ["Sport et plein air", "Sciences et robots", "Arts et musique"], base: [42, 31, 27] };
-const AGENDA = [
+let AGENDA = [
   ["2026-12-03", "Conseil de classe du 1er trimestre", "17h30, salle du conseil"],
   ["2026-12-11", "Sortie au musée d'Orsay", "Départ 8h15 devant le collège"],
   ["2026-12-17", "Spectacle de Noël de la chorale", "18h, réfectoire"],
   ["2026-12-19", "Début des vacances de Noël", "Reprise le lundi 4 janvier"],
   ["2027-01-21", "Réunion parents-professeurs", "À partir de 17h"]
 ];
-const MENU = [["Entrée", "Carottes râpées au citron"], ["Plat", "Poulet basquaise et riz"], ["Option végé", "Curry de pois chiches"], ["Dessert", "Yaourt à la fraise"]];
+let MENU = [["Entrée", "Carottes râpées au citron"], ["Plat", "Poulet basquaise et riz"], ["Option végé", "Curry de pois chiches"], ["Dessert", "Yaourt à la fraise"]];
 const DOCS = [["Autorisation_sortie_Orsay.pdf", "M. Martin, à rendre signée"], ["Correction_TP_digestion.pdf", "Mme Roux"], ["Fiche méthode : le croquis.pdf", "M. Benali"]];
 const LAST_LESSON = { s: "maths", t: "Additionner des fractions", d: "On met les fractions au même dénominateur, puis on additionne les numérateurs. Exemple vu en classe : 2/3 + 1/4 = 8/12 + 3/12 = 11/12." };
 
@@ -887,14 +889,14 @@ function renderHome() {
   const ev = AGENDA.filter(a => a[0] >= todayStr).slice(0, 3);
   $("#know-event").textContent = ev.length ? ev[0][1] : "Agenda";
   $("#know-event-s").textContent = ev.length ? new Date(ev[0][0] + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Aucun événement à venir";
-  $("#know-menu").textContent = `Cantine ${dow > 4 ? "de lundi" : "du jour"} : ${MENU[1][1].toLowerCase()}`;
-  $("#know-menu-s").textContent = `Dessert : ${MENU[3][1].toLowerCase()}`;
+  $("#know-menu").textContent = `Cantine ${dow > 4 ? "de lundi" : "du jour"} : ${(MENU.find(m => m[0] === "Plat") || MENU[0] || ["", "à venir"])[1].toLowerCase()}`;
+  $("#know-menu-s").textContent = (MENU.find(m => m[0] === "Dessert") ? `Dessert : ${MENU.find(m => m[0] === "Dessert")[1].toLowerCase()}` : "");
   $("#home-agenda").innerHTML = ev.length ? ev.map(([d, t, s]) => { const dt = new Date(d + "T12:00");
     return `<div class="ev"><div class="date"><small>${dt.toLocaleDateString("fr-FR", { month: "short" })}</small><b class="num">${dt.getDate()}</b></div><div style="min-width:0"><b>${t}</b><br><small style="color:var(--muted)">${dt.toLocaleDateString("fr-FR", { weekday: "long" })}, ${s}</small></div></div>`; }).join("")
     : `<p class="tip">Aucun événement à venir.</p>`;
-  $("#home-news").innerHTML = NEWS.map(([t, d]) => `<div><b>${t}</b><p class="tip">${d}</p></div>`).join("") + renderPoll();
+  $("#home-news").innerHTML = NEWS.map(([t, d, by]) => `<div><b>${esc(t)}</b>${by ? `<small class="tip" style="display:block">${esc(by)}</small>` : ""}<p class="tip" style="white-space:pre-wrap">${esc(d)}</p></div>`).join("") + (REAL_NEWS ? "" : renderPoll());
   $("#menu-day").textContent = dow > 4 ? "lundi" : "aujourd'hui";
-  $("#home-menu").innerHTML = MENU.map(([k, v]) => `<div><span>${k}</span><b style="text-align:right">${v}</b></div>`).join("");
+  $("#home-menu").innerHTML = MENU.length ? MENU.map(([k, v]) => `<div><span>${esc(k)}</span><b style="text-align:right">${esc(v)}</b></div>`).join("") : `<p class="tip">Pas de menu publié dans Pronote.</p>`;
   $("#home-docs").innerHTML = DOCS.map(([n, w]) => `<div class="doc"><span class="wi" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);flex:none"><svg width="16" height="16"><use href="#i-clip"/></svg></span><div style="min-width:0;overflow-wrap:anywhere">${esc(n)}<br><small>${esc(w)}</small></div></div>`).join("");
   const L = SUBJ[LAST_LESSON.s];
   $("#home-lesson").innerHTML = `<span class="chip" style="background:color-mix(in srgb, ${L.c} 16%, transparent);color:${L.c};justify-self:start">${L.n}</span><b>${LAST_LESSON.t}</b><p class="tip">${LAST_LESSON.d}</p><button class="btn small green" type="button" id="lesson-ai" style="justify-self:start">Réviser ce cours avec l'IA</button>`;
@@ -913,7 +915,7 @@ $("#home-ai-chips").addEventListener("click", e => { const b = e.target.closest(
 $("#home-ai").addEventListener("submit", e => { e.preventDefault(); const q = $("#home-ai-in").value.trim(); if (!q) { $("#home-ai-in").focus(); return; } $("#home-ai-in").value = ""; askCoach(q); });
 document.addEventListener("click", e => {
   const pb = e.target.closest("[data-poll]");
-  if (pb) { store.set("poll", +pb.dataset.poll); $("#home-news").innerHTML = NEWS.map(([t, d]) => `<div><b>${t}</b><p class="tip">${d}</p></div>`).join("") + renderPoll(); }
+  if (pb) { store.set("poll", +pb.dataset.poll); $("#home-news").innerHTML = NEWS.map(([t, d, by]) => `<div><b>${esc(t)}</b>${by ? `<small class="tip" style="display:block">${esc(by)}</small>` : ""}<p class="tip" style="white-space:pre-wrap">${esc(d)}</p></div>`).join("") + (REAL_NEWS ? "" : renderPoll()); }
   if (e.target.closest("#lesson-ai")) askCoach(`On a vu en ${SUBJ[LAST_LESSON.s].n} : « ${LAST_LESSON.t} ». ${LAST_LESSON.d} Fais-moi réviser avec 2 petits exercices, un à la fois.`, "explique");
   const ot = e.target.closest("[data-open-thread]");
   if (ot) { openThread = ot.dataset.openThread; const r = mailRead(); if (!r.includes(openThread)) store.set("mail.read", [...r, openThread]); renderMail(); }
@@ -1004,29 +1006,36 @@ function gradeRow([s, t, v, on, coef, ago, ca]) {
 }
 
 /* ---------- Timetable ---------- */
+let TT_OFF = 0; // week shown in the timetable, relative to the current one
 function renderTT() {
-  $("#edt-sub").textContent = `Semaine du ${fmtShort(dayDate(0))} au ${fmtShort(dayDate(4))}`;
-  const H0 = Math.min(8, ...LESSONS.map(l => Math.floor(l[1]))), H1 = Math.max(17, ...LESSONS.map(l => Math.ceil(l[2]))), PX = 64, hgt = (H1 - H0) * PX;
-  let html = `<div></div>` + DAYS.map((d, i) => `<div class="day-h ${i === todayIdx && dow <= 4 ? "today" : ""}">${d} <small style="color:var(--muted)">${dayDate(i).getDate()}</small></div>`).join("");
+  const L = weekLessons(TT_OFF), W = 7 * TT_OFF;
+  $("#tt-prev").hidden = $("#tt-next").hidden = !REAL_LESSONS_ALL;
+  $("#tt-prev").disabled = !REAL_WEEKS.includes(TT_OFF - 1); $("#tt-next").disabled = !REAL_WEEKS.includes(TT_OFF + 1);
+  $("#tt-today").hidden = TT_OFF === 0;
+  $("#edt-sub").textContent = `Semaine du ${fmtShort(dayDate(W))} au ${fmtShort(dayDate(W + 4))}`;
+  const H0 = Math.min(8, ...L.map(l => Math.floor(l[1]))), H1 = Math.max(17, ...L.map(l => Math.ceil(l[2]))), PX = 64, hgt = (H1 - H0) * PX;
+  let html = `<div></div>` + DAYS.map((d, i) => `<div class="day-h ${TT_OFF === 0 && i === todayIdx && dow <= 4 ? "today" : ""}">${d} <small style="color:var(--muted)">${dayDate(W + i).getDate()}</small></div>`).join("");
   html += `<div class="hours" style="height:${hgt}px">${Array.from({ length: H1 - H0 + 1 }, (_, i) => `<span style="top:${i * PX}px">${H0 + i}h</span>`).join("")}</div>`;
   for (let d = 0; d < 5; d++) {
     html += `<div class="col" style="height:${hgt}px">` + Array.from({ length: H1 - H0 }, (_, i) => `<div class="gridline" style="top:${i * PX}px"></div>`).join("");
-    for (const [ld, s, e, sub, room, flag] of LESSONS.filter(l => l[0] === d)) {
-      const S = SUBJ[sub], al = flag !== "annule" && LESSONS.find(l => l[0] === d && l[3] === sub)[1] === s && alertFor(d, sub), K = al && KINDS[al[5]];
+    for (const [ld, s, e, sub, room, flag] of L.filter(l => l[0] === d)) {
+      const S = SUBJ[sub], al = flag !== "annule" && L.find(l => l[0] === d && l[3] === sub)[1] === s && alertFor(d + W, sub), K = al && KINDS[al[5]];
       html += `<div class="slot ${flag === "annule" ? "cancel" : ""} ${K ? "alert" : ""}" title="${K ? esc(al[3]) : ""}" style="top:${(s - H0) * PX + 2}px;height:${(e - s) * PX - 4}px;background:${K ? K.bg : `color-mix(in srgb, ${S.c} 18%, var(--surface))`};border-left:4px solid ${K ? K.c : S.c};${K ? `box-shadow:inset 0 0 0 2px ${K.c};` : ""}${flag === "salle" ? "outline:2px dashed var(--warn);outline-offset:-2px" : ""}">${K ? `<span class="slot-alert" style="color:${K.c}">${al[5] === "controle" || al[5] === "eval" ? `<svg width="11" height="11" aria-hidden="true"><use href="#i-alert"/></svg> ` : ""}${K.l}</span>` : ""}<b>${S.n}</b><small>${flag === "salle" ? "B03 (au lieu de " + room + ")" : room}</small></div>`;
     }
     html += `</div>`;
   }
   $("#tt").innerHTML = html;
-  const al = HW.filter(h => KINDS[h[5]]).sort((a, b) => a[2] - b[2]);
-  $("#edt-alerts").innerHTML = al.length ? `<h2 style="font-size:1.05rem">À ne pas oublier cette semaine</h2><div class="grid" style="gap:8px">${al.map(([id, sub, off, text, , k]) => `<a href="#devoirs" class="alert-row" style="border-color:${KINDS[k].c}">${kindChip(k)}<span style="min-width:0"><b>${SUBJ[sub].n}</b>, ${fmtDay(dayDate(off))}<br><small>${esc(text)}</small></span></a>`).join("")}</div>` : "";
+  const al = HW.filter(h => KINDS[h[5]] && h[2] >= W && h[2] <= W + 6).sort((a, b) => a[2] - b[2]);
+  $("#edt-alerts").innerHTML = al.length ? `<h2 style="font-size:1.05rem">À ne pas oublier ${TT_OFF === 0 ? "cette semaine" : "cette semaine-là"}</h2><div class="grid" style="gap:8px">${al.map(([id, sub, off, text, , k]) => `<a href="#devoirs" class="alert-row" style="border-color:${KINDS[k].c}">${kindChip(k)}<span style="min-width:0"><b>${SUBJ[sub].n}</b>, ${fmtDay(dayDate(off))}<br><small>${esc(text)}</small></span></a>`).join("")}</div>` : "";
 }
 
 /* ---------- Grades view ---------- */
 function renderNotes() {
   const av = subjectAverages();
-  const gen = av.reduce((a, x) => a + x.avg, 0) / av.length;
-  const withCls = av.filter(x => x.cls != null), cls = withCls.length ? withCls.reduce((a, x) => a + x.cls, 0) / withCls.length : null;
+  const own = REAL_PERIODS && REAL_OVERALL != null;
+  const gen = own ? REAL_OVERALL : av.length ? av.reduce((a, x) => a + x.avg, 0) / av.length : null;
+  const withCls = av.filter(x => x.cls != null), cls = REAL_PERIODS && REAL_CLASS_OVERALL != null ? REAL_CLASS_OVERALL : withCls.length ? withCls.reduce((a, x) => a + x.cls, 0) / withCls.length : null;
+  $("#avg-note").textContent = REAL_PERIODS ? (own ? "Moyenne calculée par Pronote." : "Ton établissement n'affiche pas la moyenne générale dans Pronote : celle-ci est la moyenne de tes matières, calculée par Envol (elle peut différer un peu).") : "";
   $("#avg-gen").innerHTML = `${fmtN(gen)}<span>/20</span>`;
   $("#avg-class").textContent = fmtN(cls);
   $("#subj-list").innerHTML = av.map(({ s, avg, cls }) => {
@@ -1215,7 +1224,9 @@ const SEED_THREADS = [
 const mailRead = () => store.get("mail.read", ["t3", "t4", "t5"]);
 const mailSent = () => store.get("mail.sent", {});
 const mailNew = () => store.get("mail.new", []);
+let REAL_THREADS = null; // Pronote discussions, when connected
 function allThreads() {
+  if (REAL_THREADS) return REAL_THREADS;
   const sent = mailSent();
   const base = [
     ...mailNew().map(t => ({ id: t.id, w: t.w, s: t.s, msgs: [] })),
@@ -1225,7 +1236,7 @@ function allThreads() {
   base.forEach(t => t.msgs.sort((a, b) => a.ts - b.ts));
   return base.filter(t => t.msgs.length).sort((a, b) => b.msgs.at(-1).ts - a.msgs.at(-1).ts);
 }
-const unreadIds = () => { const r = mailRead(); return allThreads().filter(t => !r.includes(t.id) && !t.msgs.at(-1).me).map(t => t.id); };
+const unreadIds = () => { const r = mailRead(); return allThreads().filter(t => !r.includes(t.id) && (REAL_THREADS ? t.unread > 0 : !t.msgs.at(-1)?.me)).map(t => t.id); };
 function fmtWhen(ts) {
   const d = new Date(ts), t = new Date(); const y = new Date(t); y.setDate(t.getDate() - 1);
   if (d.toDateString() === t.toDateString()) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -1283,7 +1294,8 @@ function renderThreadView() {
   view.innerHTML = `<div class="thread-head"><button class="btn small ghost back" type="button" data-mail-back>Retour</button>
       <span class="avatar" style="background:${C.c}">${initials(C.n)}</span><div style="min-width:0"><h2>${esc(t.s)}</h2><small>${esc(C.n)}, ${esc(C.r)}</small></div></div>
     <div class="thread-body" id="thread-body">${t.msgs.map(m => `<div class="mail ${m.me ? "me" : ""}"><div class="bubble">${esc(m.text)}</div>${m.att ? `<span class="attach"><svg width="14" height="14"><use href="#i-clip"/></svg>${esc(m.att)}</span>` : ""}<small>${m.me ? "Toi" : esc(C.n)}, ${fmtWhen(m.ts)}</small></div>`).join("")}</div>
-    <form class="reply" id="reply-form">
+    ${REAL_THREADS ? `<div class="reply"><p class="tip">Messages de Pronote, en lecture seule. Pour répondre, utilise Pronote : l'envoi depuis Envol arrive bientôt.</p></div>` : ""}
+    <form class="reply" id="reply-form" ${REAL_THREADS ? "hidden" : ""}>
       <label class="label" for="reply-in">Répondre à ${esc(C.n)}</label>
       <textarea id="reply-in" placeholder="Écris ta réponse…">${esc(store.get("draft." + t.id, ""))}</textarea>
       <div class="reply-actions"><div class="row">${aiControls("rep")}</div><button class="btn" type="submit">Envoyer</button></div>
@@ -1979,7 +1991,26 @@ const pnKey = n => "p_" + String(n).toLowerCase().normalize("NFD").replace(/[̀-
 const pnName = n => { n = String(n || "Cours").trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : n; };
 const pnKind = t => /contr[ôo]le|\bDS\b|devoir surveill|devoir sur table/i.test(t) ? "controle" : /[ée]valuation|interro/i.test(t) ? "eval" : /\bDM\b|devoir maison|à rendre|a rendre/i.test(t) ? "dm" : /r[ée]vis/i.test(t) ? "revision" : "devoir";
 const dayIdx = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - monday) / 864e5); };
-let REAL_OVERALL = null;
+let REAL_OVERALL = null, REAL_CLASS_OVERALL = null, REAL_PERIODS = null, REAL_LESSONS_ALL = null, REAL_WEEKS = [0], REAL_NEWS = null, PERIOD_IDX = 0;
+const toL = (l, d) => { const st = new Date(l.start), en = new Date(l.end); return [d, st.getHours() + st.getMinutes() / 60, en.getHours() + en.getMinutes() / 60, l._k, (l.rooms || []).join(", "), l.canceled ? "annule" : "", l.kind]; };
+function weekLessons(off) {
+  if (!REAL_LESSONS_ALL) return off === 0 ? LESSONS : [];
+  return REAL_LESSONS_ALL.map(l => [l, dayIdx(l.start) - 7 * off]).filter(([, d]) => d >= 0 && d <= 4).map(([l, d]) => toL(l, d)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+const to20 = (v, on) => v == null ? null : v / (on || 20) * 20;
+let pnKeyAdd = n => pnKey(n);
+function setPeriod(i) {
+  const periods = REAL_PERIODS || [], cur = periods[i]; PERIOD_IDX = i;
+  const k = n => pnKeyAdd(n);
+  GRADES = (cur?.grades || []).map(g => [k(g.subject), g.title, g.value, g.outOf, g.coef, Math.max(0, Math.round((now - new Date(g.date)) / 864e5)), to20(g.classAvg, g.outOf)]).sort((a, b) => a[5] - b[5]);
+  REAL_AVG = (cur?.subjects || []).filter(x => x.student != null).map(x => ({ s: k(x.name), avg: to20(x.student, x.outOf), cls: to20(x.classAvg, x.outOf) })).sort((a, b) => b.avg - a.avg);
+  if (!REAL_AVG.length) REAL_AVG = null;
+  REAL_OVERALL = cur?.overall ?? null;
+  REAL_CLASS_OVERALL = cur?.classOverall ?? null;
+  $("#notes-period").textContent = `${cur ? cur.name : "Notes"}, moyennes sur 20, données Pronote`;
+  $("#evo-subj").innerHTML = "";
+  renderNotes(); renderHome();
+}
 function applyReal(data, syncedAt) {
   try { applyRealUnsafe(data, syncedAt); }
   catch (e) { console.error("Envol: Pronote data", e); toast("Envol n'a pas réussi à afficher une partie de tes données Pronote."); }
@@ -1987,42 +2018,66 @@ function applyReal(data, syncedAt) {
 function applyRealUnsafe(data, syncedAt) {
   if (!data) return;
   SUBJ = {};
-  const add = (name, color) => { const k = pnKey(name); if (!SUBJ[k]) SUBJ[k] = { n: pnName(name), c: color || PN_PALETTE[Object.keys(SUBJ).length % PN_PALETTE.length], p: "" }; return k; };
-  // timetable of the week shown (this week, or next week on weekends)
-  LESSONS = [];
-  const tests = [];
-  for (const l of data.lessons || []) {
-    const st = new Date(l.start), en = new Date(l.end), d = dayIdx(st), k = add(l.subject, l.color);
-    if (!SUBJ[k].p && l.teachers?.[0]) SUBJ[k].p = l.teachers[0];
-    if (d < 0 || d > 4) continue;
-    LESSONS.push([d, st.getHours() + st.getMinutes() / 60, en.getHours() + en.getMinutes() / 60, k, (l.rooms || []).join(", ") || "", l.canceled ? "annule" : ""]);
-    if (l.test && !l.canceled) tests.push([d, k]);
-  }
-  LESSONS.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  // homework
+  const add = (name, color) => {
+    const k = pnKey(name);
+    if (!SUBJ[k]) SUBJ[k] = { n: pnName(name), c: color || PN_PALETTE[Object.keys(SUBJ).length % PN_PALETTE.length], p: "" };
+    else if (color && !SUBJ[k].cSet) SUBJ[k].c = color;
+    if (color) SUBJ[k].cSet = true;
+    return k;
+  };
+  pnKeyAdd = n => add(n);
+  // Timetable: every slot of every fetched week
+  REAL_LESSONS_ALL = (data.lessons || []).map(l => { const k = add(l.subject, l.color); if (!SUBJ[k].p && l.teachers?.[0] && l.kind === "lesson") SUBJ[k].p = l.teachers[0]; return { ...l, _k: k }; });
+  REAL_WEEKS = [...new Set((data.weeks || []).map(w => Math.round(dayIdx(w) / 7)))];
+  if (!REAL_WEEKS.includes(0)) REAL_WEEKS.push(0);
+  LESSONS = weekLessons(0);
+  // Homework, plus tests announced in the timetable
   const done = hwDone();
   HW = (data.assignments || []).map(a => { const k = add(a.subject, a.color); if (a.done) done[a.id] = true; return [a.id, k, dayIdx(a.due), a.text || "(sans consigne)", a.minutes || 20, pnKind(a.text)]; });
-  for (const [d, k] of tests) if (!HW.some(h => h[2] === d && h[1] === k && KINDS[h[5]])) HW.push(["test_" + d + k, k, d, `Contrôle prévu en ${SUBJ[k].n} (indiqué dans l'emploi du temps).`, 30, "controle"]);
+  for (const l of REAL_LESSONS_ALL) if (l.test && !l.canceled) {
+    const d = dayIdx(l.start);
+    if (!HW.some(h => h[2] === d && h[1] === l._k && KINDS[h[5]])) HW.push(["test_" + d + l._k, l._k, d, `Contrôle prévu en ${SUBJ[l._k].n} (indiqué dans l'emploi du temps).`, 30, "controle"]);
+  }
   store.set("hw", done);
-  // grades: current period, plus the whole year for the chart
-  const periods = data.periods || [];
-  const cur = periods.find(p => p.isDefault && p.grades.length) || [...periods].reverse().find(p => p.grades.length) || periods.find(p => p.isDefault) || periods[0];
-  const to20 = (v, on) => v == null ? null : v / (on || 20) * 20;
-  GRADES = (cur?.grades || []).map(g => [add(g.subject), g.title, g.value, g.outOf, g.coef, Math.max(0, Math.round((now - new Date(g.date)) / 864e5)), to20(g.classAvg, g.outOf)]).sort((a, b) => a[5] - b[5]);
-  REAL_AVG = (cur?.subjects || []).filter(x => x.student != null).map(x => ({ s: add(x.name, x.color), avg: to20(x.student, x.outOf), cls: to20(x.classAvg, x.outOf) })).sort((a, b) => b.avg - a.avg);
-  if (!REAL_AVG.length) REAL_AVG = null;
-  REAL_OVERALL = cur?.overall ?? (REAL_AVG ? REAL_AVG.reduce((t, x) => t + x.avg, 0) / REAL_AVG.length : null);
-  REAL_GRADES_ALL = periods.flatMap(p => p.grades).filter(g => !g.isBonus && !g.isOptional).map(g => [add(g.subject), g.value / (g.outOf || 20) * 20, g.coef || 1, new Date(g.date)]);
-  $("#notes-period").textContent = `${cur ? cur.name : "Notes"}, moyennes sur 20, données Pronote`;
+  // Grades: Pronote periods, the current one by default
+  REAL_PERIODS = data.periods || [];
+  const def = REAL_PERIODS.findIndex(p => p.isDefault);
+  const curIdx = def >= 0 ? def : Math.max(0, REAL_PERIODS.length - 1);
+  REAL_GRADES_ALL = REAL_PERIODS.filter(p => !/ann[ée]e/i.test(p.name)).flatMap(p => p.grades).filter(g => !g.isBonus && !g.isOptional).map(g => [add(g.subject), g.value / (g.outOf || 20) * 20, g.coef || 1, new Date(g.date)]);
+  $("#period-field").hidden = REAL_PERIODS.length < 2;
+  $("#period-sel").innerHTML = REAL_PERIODS.map((p, i) => `<option value="${i}" ${i === curIdx ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  // Messages (read-only)
+  REAL_THREADS = (data.discussions || []).filter(d => d.messages?.length).map((d, i) => {
+    const who = d.messages.find(m => m.author)?.author || d.creator || "Pronote";
+    const ck = "pn" + pnKey(who);
+    if (!CONTACTS[ck]) CONTACTS[ck] = { n: who, r: "Pronote", c: PN_PALETTE[Object.keys(CONTACTS).length % PN_PALETTE.length] };
+    return { id: "pn_" + i + "_" + (d.date || ""), w: ck, s: d.subject, unread: d.unread, msgs: d.messages.map(m => ({ me: !m.author, ts: new Date(m.date).getTime(), text: m.content || "(message vide)", att: (m.files || []).join(", ") })) };
+  }).sort((a, b) => b.msgs.at(-1).ts - a.msgs.at(-1).ts);
+  if (!(data.discussions || []).length && (data.errors || []).some(e => e.startsWith("messagerie"))) REAL_THREADS = null;
+  $("#mail-new").hidden = !!REAL_THREADS;
+  // News, canteen, holidays, school life
+  REAL_NEWS = (data.news || []).length ? data.news : null;
+  if (REAL_NEWS) NEWS = REAL_NEWS.map(n => [n.title, n.content, [n.author, n.date ? new Date(n.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : ""].filter(Boolean).join(", ")]);
+  MENU = data.menu ? [["Entrée", data.menu.entry], ["Plat", data.menu.main], ["Accompagnement", data.menu.side], ["Fromage", data.menu.cheese], ["Dessert", data.menu.dessert]].filter(m => m[1]) : [];
+  AGENDA = (data.holidays || []).filter(h => h.end && new Date(h.end) >= now).map(h => [new Date(h.start).toISOString().slice(0, 10), `Vacances : ${h.name}`, `jusqu'au ${new Date(h.end).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`]);
   $("#vs-abs").textContent = data.absences ?? 0; $("#vs-del").textContent = data.delays ?? 0;
-  // profile: class and school from Pronote
+  $("#vs-third").innerHTML = `<b class="num">${data.punishments ?? 0}</b><small>punition${(data.punishments ?? 0) > 1 ? "s" : ""}</small>`;
+  $("#vs-note").textContent = data.punishments ? "Détails dans Pronote, rubrique Vie scolaire." : "Pas de punition sur cette période. Continue comme ça !";
+  $$("[data-view=vie] .sample-tag").forEach(el => el.textContent = "Pronote (casier : exemple)");
+  $$("[data-view=messages] .sample-tag").forEach(el => el.textContent = REAL_THREADS ? "Pronote" : "Données d'exemple");
+  // Profile
   const p = store.get("profile", null);
   if (p) { if (data.student?.className) p.classe = data.student.className; if (data.student?.establishment) p.school = data.student.establishment; store.set("profile", p); }
-  $("#evo-subj").innerHTML = "";
-  renderTT(); renderNotes(); renderHW(); renderHome();
+  if (data.errors?.length) console.warn("Envol: sections Pronote non récupérées", data.errors);
+  setPeriod(curIdx);
+  renderTT(); renderHW(); renderMail();
   if (p) { $("#side-name").textContent = `${p.name}, ${p.classe}`; $("#side-school").textContent = `${p.school || ""}, Pronote connecté`; }
   setSyncLabel();
 }
+$("#period-sel").addEventListener("change", e => setPeriod(+e.target.value));
+$("#tt-prev").onclick = () => { TT_OFF--; renderTT(); };
+$("#tt-next").onclick = () => { TT_OFF++; renderTT(); };
+$("#tt-today").onclick = () => { TT_OFF = 0; renderTT(); };
 
 /* ---------- Boot ---------- */
 renderXP(); renderTT(); renderNotes(); renderHW(); applyProfile(); route();
