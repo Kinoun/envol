@@ -185,6 +185,24 @@ async function collect(session) {
   return out;
 }
 
+// Pronote hands out a new reconnection token at every login and the old one stops working. The new token is
+// sent to the browser first, on its own line, before the slow data collection: if the page is closed or
+// reloaded during the collection, the student keeps a valid token and never has to scan a QR code again.
+async function streamResult(res, refresh, session) {
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.write(JSON.stringify({ refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier } }) + "\n");
+  try {
+    const data = await collect(session);
+    res.end(JSON.stringify({ data, syncedAt: new Date().toISOString() }) + "\n");
+  } catch (e) {
+    const { message, code } = explain(e);
+    console.error("pronote collect", code, String(e?.message || "").slice(0, 160));
+    res.end(JSON.stringify({ error: message, code }) + "\n");
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "Méthode non autorisée." });
   let body = req.body;
@@ -200,8 +218,7 @@ export default async function handler(req, res) {
     try {
       const session = pronote.createSessionHandle(fetcher);
       const refresh = await pronote.loginQrCode(session, { deviceUUID, pin: String(pin), qr: { url: qr.url, jeton: qr.jeton, login: qr.login } });
-      const data = await collect(session);
-      return json(res, 200, { refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier }, data, syncedAt: new Date().toISOString() });
+      return await streamResult(res, refresh, session);
     } catch (e) {
       const { status, code } = explain(e);
       console.error("pronote", action, code);
@@ -232,11 +249,7 @@ export default async function handler(req, res) {
     } else {
       return json(res, 400, { error: "Action inconnue." });
     }
-    const data = await collect(session);
-    return json(res, 200, {
-      refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier },
-      data, syncedAt: new Date().toISOString()
-    });
+    return await streamResult(res, refresh, session);
   } catch (e) {
     const { status, message, code } = explain(e);
     console.error("pronote", action, code, String(e?.message || "").slice(0, 160)); // never logs credentials or tokens
