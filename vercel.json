@@ -4,10 +4,10 @@
   ],
   "functions": {
     "api/pronote.mjs": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "api/ai.mjs": {
-      "maxDuration": 60
+      "maxDuration": 300
     }
   },
   "headers": [
