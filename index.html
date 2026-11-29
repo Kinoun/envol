@@ -2096,17 +2096,33 @@ function applyProfile() {
 /* ---------- Pronote: real data through the /api/pronote gateway (Vercel) ---------- */
 const PN_API = "/api/pronote";
 const deviceId = () => { let d = store.get("device", null); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("device", d); } return d; };
+// Saves the new reconnection token as soon as the gateway sends it (before the data arrives)
+function saveToken(refresh) {
+  if (!refresh?.token) return;
+  const c = store.get("pronote", {}) || {};
+  store.set("pronote", { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId() });
+}
 async function pnCall(payload) {
   let r;
   try { r = await fetch(PN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); }
   catch { throw Object.assign(new Error("Impossible de joindre la passerelle Pronote. La connexion marche sur le site envol-seven.vercel.app."), { status: 0 }); }
+  if (r.ok && /ndjson/.test(r.headers.get("Content-Type") || "") && r.body?.getReader) {
+    // Streamed answer: line 1 = new token (saved at once), line 2 = data or error
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", out = {};
+    const take = line => { if (!line.trim()) return; const o = JSON.parse(line); if (o.refresh) saveToken(o.refresh); Object.assign(out, o); };
+    try {
+      for (;;) { const { done, value } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 1); } }
+      take(buf);
+    } catch { if (!out.refresh) throw Object.assign(new Error("La connexion à Pronote a été coupée. Réessaie."), { status: 0 }); }
+    if (out.error || !out.data) throw Object.assign(new Error(out.error || "La mise à jour a été coupée. Réessaie."), { status: 502, code: out.code });
+    return out;
+  }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 404 ? "La passerelle Pronote n'existe pas ici. Utilise le site envol-seven.vercel.app." : "La connexion à Pronote a échoué.")), { status: r.status, code: d.code });
   return d;
 }
 function savePronote(d) {
-  const c = store.get("pronote", {}) || {};
-  store.set("pronote", { url: d.refresh.url, username: d.refresh.username, token: d.refresh.token, navigatorIdentifier: d.refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId() });
+  saveToken(d.refresh);
   store.set("pronote.data", { data: d.data, syncedAt: d.syncedAt });
   applyReal(d.data, d.syncedAt);
 }
@@ -2173,7 +2189,9 @@ async function pronoteSync(manual) {
   const c = store.get("pronote", null); if (!c || syncing) return;
   if (c.expired) { if (manual) reconnectPronote(); return; }
   const lock = store.get("pronote.lock", 0);
-  if (Date.now() - lock < 45000) return; // another tab is already updating
+  if (Date.now() - lock < 120000) return; // another tab is already updating
+  const last = store.get("pronote.data", null)?.syncedAt;
+  if (!manual && last && Date.now() - new Date(last) < 10 * 60000) return; // fresh enough
   store.set("pronote.lock", Date.now());
   syncing = true; setSyncLabel("Mise à jour depuis Pronote…");
   try { savePronote(await pnCall({ action: "sync", url: c.url, username: c.username, token: c.token, navigatorIdentifier: c.navigatorIdentifier || "", deviceUUID: c.deviceUUID })); if (manual) toast("Données Pronote à jour"); }
