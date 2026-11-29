@@ -226,7 +226,7 @@ button.subj:hover { background: var(--surface-2); }
 
 /* Home */
 .hero { --m: 64px; position: relative; border: 1px solid var(--line); border-radius: 4px 20px 20px 4px; background-color: var(--paper);
-  background-image: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ai) 16%, transparent), transparent 60%), radial-gradient(80% 70% at 0% 100%, color-mix(in srgb, var(--hl) 22%, transparent), transparent 60%), linear-gradient(90deg, transparent calc(var(--m) - 14px), var(--margin) calc(var(--m) - 14px), var(--margin) calc(var(--m) - 12px), transparent calc(var(--m) - 12px)),
+  background-image: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ai) 26%, transparent), transparent 60%), radial-gradient(80% 70% at 0% 100%, color-mix(in srgb, var(--hl) 34%, transparent), transparent 60%), linear-gradient(90deg, transparent calc(var(--m) - 14px), var(--margin) calc(var(--m) - 14px), var(--margin) calc(var(--m) - 12px), transparent calc(var(--m) - 12px)),
     repeating-linear-gradient(180deg, transparent 0 31px, var(--rule-strong) 31px 32px),
     repeating-linear-gradient(180deg, transparent 0 7px, var(--rule) 7px 8px);
   padding: 32px 28px 30px var(--m); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px 32px; align-items: end; }
@@ -284,6 +284,22 @@ button.subj:hover { background: var(--surface-2); }
 .fab:hover { filter: brightness(1.06); }
 
 /* Chart */
+.ecg { position: relative; background: radial-gradient(120% 120% at 50% 0%, #0B2219, #050E0B); border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px #154532, 0 8px 24px rgba(5,14,11,.25); }
+.ecg svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.ecg .eg1 { stroke: rgba(57,255,156,.07); stroke-width: 1; }
+.ecg .eg2 { stroke: rgba(57,255,156,.16); stroke-width: 1; }
+.ecg .eax { fill: #6FCFA2; font-size: 11px; font-family: var(--font-body); font-weight: 700; }
+.ecg .eln { fill: none; stroke: #39FF9C; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px #39FF9C) drop-shadow(0 0 8px rgba(57,255,156,.6)); }
+.ecg .ecross { stroke: rgba(57,255,156,.5); stroke-dasharray: 3 4; }
+.ecg .ebeat { fill: #B6FFD9; filter: drop-shadow(0 0 6px #39FF9C); transform-box: fill-box; transform-origin: center; animation: ebeat 1.1s ease-in-out infinite; }
+@keyframes ebeat { 0%, 100% { transform: scale(1); opacity: 1; } 45% { transform: scale(1.9); opacity: .55; } }
+.ecg-read { position: absolute; top: 8px; right: 14px; display: flex; gap: 6px; align-items: baseline; color: #39FF9C; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; text-shadow: 0 0 10px rgba(57,255,156,.7); }
+.ecg-read small { font-size: .6em; opacity: .75; }
+.ecg-read em { font-style: normal; font-size: .62em; text-shadow: none; }
+.ecg-read .heart { color: #FF4D6D; text-shadow: 0 0 10px #FF4D6D; display: inline-block; animation: ebeat 1.1s ease-in-out infinite; }
+.ecg-tip { position: absolute; top: 40px; transform: translateX(-50%); pointer-events: none; background: rgba(5,20,14,.95); color: #CFFFE6; border: 1px solid #1E6B4B; padding: 6px 10px; border-radius: 10px; font-size: .8rem; line-height: 1.35; white-space: nowrap; }
+.ecg.mini { border-radius: 12px; width: 230px; max-width: 100%; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .ecg .ebeat, .ecg-read .heart { animation: none; } }
 .chart-wrap { position: relative; }
 .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
 .chart-wrap .ax { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
@@ -404,10 +420,13 @@ button.subj:hover { background: var(--surface-2); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .tile { display: grid; gap: 2px; align-content: start; min-height: 92px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; min-width: 0; transition: background-color .2s, border-color .2s; }
 .tile svg { width: 22px; height: 22px; color: var(--accent); margin-bottom: 6px; }
-.tile { --t: var(--accent); background: color-mix(in srgb, var(--t) 13%, var(--surface)); border-color: color-mix(in srgb, var(--t) 30%, var(--surface)); }
-.tile:hover { background: color-mix(in srgb, var(--t) 22%, var(--surface)); border-color: var(--t); transform: translateY(-2px); }
+.tile { --t: #4F8BFF; --t2: #3D5BFF; background: linear-gradient(135deg, var(--t), var(--t2)); border-color: transparent; color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--t2) 35%, transparent); }
+.tile small { color: rgba(255,255,255,.9) !important; }
+.tile:hover { filter: brightness(1.08) saturate(1.1); transform: translateY(-2px); }
 .tile { transition: transform .15s, background-color .2s, border-color .2s; }
-.tile .emo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem; background: color-mix(in srgb, var(--t) 24%, var(--surface)); margin-bottom: 6px; }
+.tile .emo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem; background: rgba(255,255,255,.28); margin-bottom: 6px; }
+.tile.dark-ink { color: #2A1A00; }
+.tile.dark-ink small { color: rgba(42,26,0,.8) !important; }
 .tile.ai { background: var(--ai-grad); border-color: transparent; color: #fff; }
 .tile.ai small { color: rgba(255,255,255,.85); }
 .tile.ai .emo { background: rgba(255,255,255,.22); }
@@ -489,13 +508,13 @@ button.subj:hover { background: var(--surface-2); }
       <!-- ACCUEIL -->
       <section data-view="accueil" class="wrap" style="gap:18px">
         <nav class="tiles" aria-label="Accès rapide">
-          <a class="tile" href="#vie" style="--t:#FF8A3D"><span class="emo" aria-hidden="true">🍽️</span><b>Cantine</b><small id="t-menu"></small></a>
-          <a class="tile" href="#vie" style="--t:#3D9BFF"><span class="emo" aria-hidden="true">📰</span><b>Actualités</b><small id="t-news"></small></a>
-          <a class="tile" href="#vie" style="--t:#22B07D"><span class="emo" aria-hidden="true">🙋</span><b>Absences</b><small id="t-abs"></small></a>
-          <a class="tile" href="#messages" style="--t:#F0559C"><span class="emo" aria-hidden="true">💬</span><b>Messagerie</b><small id="home-unread"></small></a>
-          <a class="tile" href="#vie" style="--t:#8B6CFF"><span class="emo" aria-hidden="true">📅</span><b>Agenda</b><small id="t-event"></small></a>
+          <a class="tile" href="#vie" style="--t:#FF8A4C;--t2:#FF4E50"><span class="emo" aria-hidden="true">🍽️</span><b>Cantine</b><small id="t-menu"></small></a>
+          <a class="tile" href="#vie" style="--t:#36C5FF;--t2:#3D6BFF"><span class="emo" aria-hidden="true">📰</span><b>Actualités</b><small id="t-news"></small></a>
+          <a class="tile" href="#vie" style="--t:#2EDB8F;--t2:#0FA89A"><span class="emo" aria-hidden="true">🙋</span><b>Absences</b><small id="t-abs"></small></a>
+          <a class="tile" href="#messages" style="--t:#FF7EB6;--t2:#FF3D7F"><span class="emo" aria-hidden="true">💬</span><b>Messagerie</b><small id="home-unread"></small></a>
+          <a class="tile dark-ink" href="#vie" style="--t:#FFE04D;--t2:#FFA51F"><span class="emo" aria-hidden="true">📅</span><b>Agenda</b><small id="t-event"></small></a>
           <a class="tile ai" href="#coach"><span class="emo" aria-hidden="true">✨</span><b>Coach IA</b><small>Aide aux devoirs</small></a>
-          <a class="tile" href="#jeux" style="--t:#14B8C4"><span class="emo" aria-hidden="true">🎮</span><b>Jeux</b><small>Réviser en jouant</small></a>
+          <a class="tile" href="#jeux" style="--t:#22E0C8;--t2:#0E9BE9"><span class="emo" aria-hidden="true">🎮</span><b>Jeux</b><small>Réviser en jouant</small></a>
         </nav>
 
         <div class="hero">
@@ -507,6 +526,7 @@ button.subj:hover { background: var(--surface-2); }
           <div class="hero-avg">
             <span class="label">🏆 Moyenne générale</span>
             <a class="avg-mark num" href="#notes"><span id="hs-avg"></span><small>/20</small></a>
+            <a href="#notes" id="hs-ecg" aria-label="Voir ta moyenne jour après jour" style="display:block;width:100%;max-width:230px"></a>
             <span class="note-hand" id="hs-delta"></span>
             <p class="hero-meta"><span>🔥 Série : <b class="num" id="streak">5</b> jours</span><span>Niveau <b class="num lvl">1</b> (<span class="num xptxt"></span>)</span></p>
           </div>
@@ -589,14 +609,15 @@ button.subj:hover { background: var(--surface-2); }
         </div>
         <div class="card">
           <div class="wtitle" style="flex-wrap:wrap">
-            <h2>Ma moyenne sur l'année</h2>
+            <h2>💓 Ma moyenne jour après jour</h2>
             <div class="row">
               <div class="field"><label class="label" for="evo-subj">Matière</label><select id="evo-subj"></select></div>
               <button class="btn green" type="button" id="notes-ai"><svg width="18" height="18"><use href="#i-ai"/></svg>Analyser mes notes avec l'IA</button>
             </div>
           </div>
           <div id="evo-chart"></div>
-          <details><summary class="tip" style="cursor:pointer">Voir les valeurs mois par mois</summary><div style="overflow-x:auto"><table class="num" id="evo-table" style="border-collapse:collapse;margin-top:8px;font-size:.85rem"></table></div></details>
+          <p class="tip" style="margin-top:8px">Chaque pic, c'est une note : vers le haut si elle est au-dessus de ta moyenne, vers le bas sinon. La ligne garde ensuite ta nouvelle moyenne.</p>
+          <details><summary class="tip" style="cursor:pointer">Voir les valeurs jour par jour</summary><div style="overflow-x:auto"><table class="num" id="evo-table" style="border-collapse:collapse;margin-top:8px;font-size:.85rem"></table></div></details>
         </div>
         <div class="grid g-2">
           <div class="card">
@@ -935,10 +956,10 @@ function renderHome() {
     : `Aujourd'hui : ${today.length} cours, fin à ${hh(last[2])}. Tu as ${todo} devoir${todo > 1 ? "s" : ""} en cours.`;
   const nextAl = HW.filter(x => (x[5] === "controle" || x[5] === "eval") && x[2] >= (dow > 4 ? 0 : todayIdx)).sort((a, b) => a[2] - b[2])[0];
   if (nextAl) $("#h-sub").textContent += ` Attention : ${KINDS[nextAl[5]].l.toLowerCase()} de ${SUBJ[nextAl[1]].n} ${nextAl[2] === todayIdx && dow <= 4 ? "aujourd'hui" : fmtDay(dayDate(nextAl[2])).split(" ")[0]} !`;
-  const gs = yearSeries("gen");
-  $("#hs-avg").textContent = fmtN(gs.at(-1));
-  const delta = gs.at(-1) - gs[0];
-  $("#hs-delta").textContent = curM ? (delta >= 0 ? `+${fmtN(delta)} depuis septembre, bravo ! 🎉` : `−${fmtN(-delta)} depuis septembre, on s'accroche ! 💪`) : "Bonne rentrée !";
+  const gs = mountEcg($("#hs-ecg"), "gen", { mini: true }).map(p => p.v), ga = genAvg();
+  $("#hs-avg").textContent = fmtN(ga);
+  const delta = gs.length > 1 ? gs.at(-1) - gs[0] : 0;
+  $("#hs-delta").textContent = gs.length > 1 ? (delta >= 0 ? `+${fmtN(delta)} ${periodWord()}, bravo ! 🎉` : `−${fmtN(-delta)} ${periodWord()}, on s'accroche ! 💪`) : "C'est parti ! 🚀";
   $("#hs-delta").style.color = delta >= 0 ? "var(--green)" : "var(--danger)";
   $("#next-title").textContent = dow > 4 ? `☀️ Lundi ${dayDate(0).getDate()}` : "☀️ Ta journée";
   const nowH = h + now.getMinutes() / 60;
@@ -1031,6 +1052,81 @@ function yearSeries(key) {
   if (key === "gen") { final = av.reduce((a, x) => a + x.avg, 0) / av.length; slope = .65; seed = 0; }
   else { const s = av.find(x => x.s === key); final = s.avg; seed = Object.keys(SUBJ).indexOf(key) + 1; slope = [.8, -.4, .5, 1, -.2, .6, .3, -.5, .9][seed % 9]; }
   return Array.from({ length: curM + 1 }, (_, i) => i === curM ? final : Math.max(0, Math.min(20, final - slope * (curM - i) + WIG[(i + seed) % 10])));
+}
+
+/* ---------- Average day after day, drawn like a heart monitor ---------- */
+// One point per day with grades: the average after that day, and the mark(s) of that day (the spike).
+function avgOfList(list, key) {
+  if (key !== "gen") return subjAvg(list, g => g[2] / (g[3] || 20) * 20);
+  const by = {}; for (const g of list) (by[g[0]] ||= []).push(g);
+  const a = Object.values(by).map(l => subjAvg(l, g => g[2] / (g[3] || 20) * 20)).filter(v => v != null);
+  return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+}
+function dailySeries(key) {
+  const gs = GRADES.filter(g => key === "gen" || g[0] === key);
+  const days = [...new Set(gs.map(g => g[5]))].sort((a, b) => b - a);
+  return days.map(ago => {
+    const day = gs.filter(g => g[5] === ago), v = avgOfList(gs.filter(g => g[5] >= ago), key);
+    return { ago, v, g: day.reduce((a, g) => a + g[2] / (g[3] || 20) * 20, 0) / day.length, day };
+  }).filter(p => p.v != null);
+}
+const agoDate = ago => { const d = new Date(now); d.setDate(now.getDate() - ago); return d; };
+function periodWord() { const n = (REAL_PERIODS?.[PERIOD_IDX]?.name || "").toLowerCase(); return /semestre/.test(n) ? "ce semestre" : /trimestre/.test(n) || !REAL_PERIODS ? "ce trimestre" : "sur la période"; }
+function mountEcg(el, key, { h = 250, mini = false } = {}) {
+  const pts = dailySeries(key);
+  if (!pts.length) { el.innerHTML = mini ? "" : `<p class="tip" style="color:#8FD9B6;padding:20px">Pas encore de note sur cette période.</p>`; return pts; }
+  const per = REAL_PERIODS?.[PERIOD_IDX], agoOf = d => Math.round((now - new Date(d)) / 864e5);
+  const a0 = Math.max(pts[0].ago + 2, per?.start ? agoOf(per.start) : 0), a1 = Math.min(pts.at(-1).ago, Math.max(0, per?.end ? agoOf(per.end) : 0));
+  const span = Math.max(1, a0 - a1);
+  const W = mini ? 260 : 640, H = mini ? 70 : h, pl = mini ? 4 : 30, pr = mini ? 12 : 18, pt = mini ? 8 : 34, pb = mini ? 8 : 26;
+  const vs = pts.flatMap(p => [p.v, p.g]);
+  const lo = Math.max(0, Math.floor(Math.min(...vs) - 1)), hi = Math.min(20, Math.ceil(Math.max(...vs) + 1));
+  const x = ago => pl + (a0 - ago) / span * (W - pl - pr), y = v => pt + (hi - v) / Math.max(1, hi - lo) * (H - pt - pb);
+  const bw = Math.max(4, Math.min(mini ? 9 : 16, (W - pl - pr) / span * .9)), q = mini ? 2 : 4;
+  let prev = pts[0].v, d = `M${x(a0).toFixed(1)} ${y(prev).toFixed(1)}`;
+  for (const p of pts) {
+    const X = x(p.ago), up = p.g >= prev;
+    d += ` L${(X - bw).toFixed(1)} ${y(prev).toFixed(1)} L${(X - bw * .6).toFixed(1)} ${(y(prev) + (up ? q : -q)).toFixed(1)} L${(X - bw * .2).toFixed(1)} ${y(p.g).toFixed(1)} L${(X + bw * .2).toFixed(1)} ${(y(p.v) + (up ? q : -q)).toFixed(1)} L${(X + bw * .5).toFixed(1)} ${y(p.v).toFixed(1)}`;
+    prev = p.v;
+  }
+  const xe = Math.max(x(a1), x(pts.at(-1).ago) + bw * .5 + 2);
+  d += ` L${xe.toFixed(1)} ${y(prev).toFixed(1)}`;
+  const id = "g" + Math.random().toString(36).slice(2, 7);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ta moyenne jour après jour : ${fmtN(pts[0].v)} au début, ${fmtN(prev)} aujourd'hui">
+    <defs><pattern id="${id}s" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" class="eg1"/></pattern>
+    <pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#${id}s)"/><path d="M40 0H0V40" fill="none" class="eg2"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+  if (!mini) {
+    for (let v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) s += `<text class="eax" x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    const seen = new Set();
+    for (let ago = a0; ago >= a1; ago--) { const dt = agoDate(ago); if (dt.getDate() === 1 || ago === a0) { const k = dt.getMonth(); if (seen.has(k)) continue; seen.add(k); s += `<text class="eax" x="${x(ago)}" y="${H - 7}" text-anchor="${ago === a0 ? "start" : "middle"}">${dt.toLocaleDateString("fr-FR", { month: "short" })}</text>`; } }
+    if (a1 === 0) s += `<text class="eax" x="${x(0)}" y="${H - 7}" text-anchor="end">auj.</text>`;
+  }
+  s += `<path class="eln" d="${d}"/><circle class="ebeat" cx="${xe}" cy="${y(prev)}" r="${mini ? 3.5 : 5}"/>`;
+  if (!mini) s += `<line class="ecross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><rect class="ehit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  s += `</svg>`;
+  const delta = prev - pts[0].v;
+  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}">${s}${mini ? "" : `<div class="ecg-read"><span class="heart" aria-hidden="true">♥</span> ${fmtN(prev)}<small>/20</small><em style="color:${delta >= 0 ? "#39FF9C" : "#FF6B8A"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
+  const path = $(".eln", el);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && path.getTotalLength) {
+    const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L;
+    requestAnimationFrame(() => requestAnimationFrame(() => { path.style.transition = `stroke-dashoffset ${mini ? 1.4 : 2.2}s linear`; path.style.strokeDashoffset = 0; }));
+  }
+  if (!mini) {
+    const svg = $("svg", el), tip = $(".ecg-tip", el), cross = $(".ecross", el);
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * W;
+      const p = pts.reduce((b, p) => Math.abs(x(p.ago) - sx) < Math.abs(x(b.ago) - sx) ? p : b);
+      cross.setAttribute("x1", x(p.ago)); cross.setAttribute("x2", x(p.ago)); cross.setAttribute("visibility", "visible");
+      tip.hidden = false;
+      tip.innerHTML = `<b>${agoDate(p.ago).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</b><br>${p.day.map(g => `${esc(SUBJ[g[0]]?.n || "")} : ${fmtN(g[2])}/${g[3]}`).join("<br>")}<br>Moyenne : <b>${fmtN(p.v)}</b>`;
+      tip.style.left = Math.min(80, Math.max(12, x(p.ago) / W * 100)) + "%";
+    };
+    $(".ehit", el).addEventListener("pointermove", move);
+    $(".ehit", el).addEventListener("pointerdown", move);
+    $(".ehit", el).addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+  }
+  return pts;
 }
 function mountChart(el, vals, { h = 240, tri = false } = {}) {
   const W = 640, H = h, pl = 34, pr = 16, pt = tri ? 26 : 14, pb = 26;
@@ -1130,9 +1226,8 @@ function renderNotes() {
   renderEvo();
 }
 function renderEvo() {
-  const vals = yearSeries($("#evo-subj").value);
-  mountChart($("#evo-chart"), vals, { h: 260, tri: true });
-  $("#evo-table").innerHTML = `<tr>${vals.map((_, i) => `<th style="padding:4px 10px;text-align:right;color:var(--muted)">${MONTHS[i]}</th>`).join("")}</tr><tr>${vals.map(v => `<td style="padding:4px 10px;text-align:right">${fmtN(v)}</td>`).join("")}</tr>`;
+  const pts = mountEcg($("#evo-chart"), $("#evo-subj").value, { h: 260 });
+  $("#evo-table").innerHTML = `<tr><th style="padding:4px 10px;text-align:left;color:var(--muted)">Jour</th><th style="padding:4px 10px;text-align:left;color:var(--muted)">Notes</th><th style="padding:4px 10px;text-align:right;color:var(--muted)">Moyenne</th></tr>` + pts.slice().reverse().map(p => `<tr><td style="padding:4px 10px">${fmtShort(agoDate(p.ago))}</td><td style="padding:4px 10px">${p.day.map(g => `${esc(SUBJ[g[0]]?.n || "")} ${fmtN(g[2])}/${g[3]}`).join(", ")}</td><td style="padding:4px 10px;text-align:right"><b>${fmtN(p.v)}</b></td></tr>`).join("");
 }
 $("#evo-subj").addEventListener("change", renderEvo);
 function openSubject(sub) {
@@ -1169,8 +1264,8 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { const g = e.target.closest?.(".grade[data-subj]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSubject(g.dataset.subj); } });
 $("#notes-ai").addEventListener("click", () => {
-  const av = subjectAverages(), g = yearSeries("gen");
-  askCoach(`Voici mes moyennes du 1er trimestre : ${av.map(a => `${SUBJ[a.s].n} ${fmtN(a.avg)} (classe ${fmtN(a.cls)})`).join(", ")}. Ma moyenne générale est passée de ${fmtN(g[0])} en septembre à ${fmtN(g.at(-1))} maintenant. Dis-moi ce qui va bien, les 2 matières où progresser en priorité, et 3 conseils concrets pour y arriver.`, "explique");
+  const av = subjectAverages(), g = dailySeries("gen").map(p => p.v); if (!g.length) g.push(genAvg());
+  askCoach(`Voici mes moyennes du 1er trimestre : ${av.map(a => `${SUBJ[a.s].n} ${fmtN(a.avg)} (classe ${fmtN(a.cls)})`).join(", ")}. Ma moyenne générale est passée de ${fmtN(g[0])} au début de la période à ${fmtN(g.at(-1))} maintenant. Dis-moi ce qui va bien, les 2 matières où progresser en priorité, et 3 conseils concrets pour y arriver.`, "explique");
 });
 
 /* ---------- Homework ---------- */
@@ -2118,7 +2213,7 @@ const pnName = n => {
   const t = n.toLowerCase().replace(/\p{L}+/gu, w => PN_ACCENTS[w] || w).replace(/\s+lv\s*(\d)/i, " LV$1");
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
-const pnKind = t => /contr[ôo]le|\bDS\b|devoir surveill|devoir sur table/i.test(t) ? "controle" : /[ée]valuation|interro/i.test(t) ? "eval" : /\bDM\b|devoir maison|à rendre|a rendre/i.test(t) ? "dm" : /r[ée]vis/i.test(t) ? "revision" : "devoir";
+const pnKind = t => /contr[ôo]le|\bDS\b|devoir surveill|devoir sur table/i.test(t) ? "controle" : /[ée]valuation|interro/i.test(t) ? "eval" : /\bDM\b|devoir maison|à rendre|a rendre/i.test(t) ? "dm" : /r[ée]vis|revoi[rst]|relire|reli[st]\b|apprend|m[ée]moris|par c(?:œ|oe)ur|retravaill|savoir (?:sa|la|le|les|ses|son) |r[ée]citation|s'entra[îi]n|entra[îi]ne/i.test(t) ? "revision" : "devoir";
 const dayIdx = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - monday) / 864e5); };
 let REAL_OVERALL = null, REAL_CLASS_OVERALL = null, REAL_PERIODS = null, REAL_LESSONS_ALL = null, REAL_WEEKS = [0], REAL_NEWS = null, PERIOD_IDX = 0;
 const toL = (l, d) => { const st = new Date(l.start), en = new Date(l.end); return [d, st.getHours() + st.getMinutes() / 60, en.getHours() + en.getMinutes() / 60, l._k, (l.rooms || []).join(", "), l.canceled ? "annule" : "", l.kind]; };
