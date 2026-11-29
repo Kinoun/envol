@@ -74,14 +74,22 @@ async function step(out, label, fn) {
   catch (e) { out.errors.push(`${label}: ${e?.name || "Error"}`); await pause(300); return null; }
 }
 
-async function collect(session) {
+// Account kinds Envol supports: student (collège, lycée, BTS/prépa), parent, teacher.
+const KINDS = { student: pronote.AccountKind.STUDENT, parent: pronote.AccountKind.PARENT, teacher: pronote.AccountKind.TEACHER };
+const kindName = k => Object.keys(KINDS).find(n => KINDS[n] === k) || "student";
+
+async function collect(session, child = 0) {
+  // Parents: one "resource" per child; the chosen child's data is collected
+  const resources = session.user?.resources || [];
+  if (resources.length > 1 && Number.isInteger(child) && resources[child]) session.userResource = resources[child];
   const res = session.userResource;
   const tabs = res.tabs;
   const auth = session.user?.authorizations || {};
   const out = {
     student: { name: res.name, className: res.className || "", establishment: res.establishmentName || "" },
     lessons: [], assignments: [], periods: [], discussions: [], news: [], menu: null,
-    absences: 0, delays: 0, punishments: 0, holidays: [], weeks: [], errors: []
+    absences: 0, delays: 0, punishments: 0, holidays: [], weeks: [], errors: [],
+    account: { kind: kindName(session.information?.accountKind), user: session.user?.name || res.name, children: resources.map(r => ({ name: r.name, className: r.className || "" })), child: Math.max(0, resources.indexOf(res)) }
   };
   out.debug = { tabs: [...tabs.keys()], firstMonday: iso(session.instance.firstMonday), firstDate: iso(session.instance.firstDate), lastDate: iso(session.instance.lastDate), weeksTried: [], canReadDiscussions: auth.canReadDiscussions };
   out.holidays = (session.instance.holidays || []).map(h => ({ name: h.name, start: iso(h.startDate), end: iso(h.endDate) }));
@@ -188,13 +196,13 @@ async function collect(session) {
 // Pronote hands out a new reconnection token at every login and the old one stops working. The new token is
 // sent to the browser first, on its own line, before the slow data collection: if the page is closed or
 // reloaded during the collection, the student keeps a valid token and never has to scan a QR code again.
-async function streamResult(res, refresh, session) {
+async function streamResult(res, refresh, session, child) {
   res.statusCode = 200;
   res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.write(JSON.stringify({ refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier } }) + "\n");
+  res.write(JSON.stringify({ refresh: { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier, kind: kindName(refresh.kind ?? session.information?.accountKind) } }) + "\n");
   try {
-    const data = await collect(session);
+    const data = await collect(session, child);
     res.end(JSON.stringify({ data, syncedAt: new Date().toISOString() }) + "\n");
   } catch (e) {
     const { message, code } = explain(e);
@@ -207,7 +215,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "Méthode non autorisée." });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  const { action, url, username, password, token, deviceUUID, qr, pin, navigatorIdentifier } = body || {};
+  const { action, url, username, password, token, deviceUUID, qr, pin, navigatorIdentifier, kind, child } = body || {};
+  const accountKind = KINDS[kind] ?? KINDS.student;
 
   // QR code login: works for every school, including those that only allow login through an ENT.
   if (action === "qr") {
@@ -218,7 +227,7 @@ export default async function handler(req, res) {
     try {
       const session = pronote.createSessionHandle(fetcher);
       const refresh = await pronote.loginQrCode(session, { deviceUUID, pin: String(pin), qr: { url: qr.url, jeton: qr.jeton, login: qr.login } });
-      return await streamResult(res, refresh, session);
+      return await streamResult(res, refresh, session, child);
     } catch (e) {
       const { status, code } = explain(e);
       console.error("pronote", action, code);
@@ -242,14 +251,14 @@ export default async function handler(req, res) {
     let refresh;
     if (action === "login") {
       if (!password || typeof password !== "string") return json(res, 400, { error: "Mot de passe manquant." });
-      refresh = await pronote.loginCredentials(session, { url: base, kind: pronote.AccountKind.STUDENT, username, password, deviceUUID });
+      refresh = await pronote.loginCredentials(session, { url: base, kind: accountKind, username, password, deviceUUID });
     } else if (action === "sync") {
       if (!token || typeof token !== "string") return json(res, 400, { error: "Jeton manquant." });
-      refresh = await pronote.loginToken(session, { url: base, kind: pronote.AccountKind.STUDENT, username, token, deviceUUID, ...(typeof navigatorIdentifier === "string" && navigatorIdentifier ? { navigatorIdentifier } : {}) });
+      refresh = await pronote.loginToken(session, { url: base, kind: accountKind, username, token, deviceUUID, ...(typeof navigatorIdentifier === "string" && navigatorIdentifier ? { navigatorIdentifier } : {}) });
     } else {
       return json(res, 400, { error: "Action inconnue." });
     }
-    return await streamResult(res, refresh, session);
+    return await streamResult(res, refresh, session, child);
   } catch (e) {
     const { status, message, code } = explain(e);
     console.error("pronote", action, code, String(e?.message || "").slice(0, 160)); // never logs credentials or tokens
