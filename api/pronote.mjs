@@ -59,6 +59,8 @@ function explain(e) {
   return { status: 500, message: "La connexion à Pronote a échoué. Vérifie l'adresse et réessaie.", code: "Unknown" };
 }
 
+// "Absent, counts 0" and "not handed in, counts 0" grades: worth 0 in the average
+const ZERO_KINDS = [pronote.GradeKind.AbsentZero, pronote.GradeKind.UnreturnedZero];
 const num = v => (v && v.kind === 0 && Number.isFinite(v.points) ? v.points : null); // GradeKind 0 = vraie note
 const iso = d => (d instanceof Date && !isNaN(d) ? d.toISOString() : null);
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -147,9 +149,9 @@ async function collect(session, child = 0) {
         id: period.id, name: period.name, start: iso(period.startDate), end: iso(period.endDate),
         isDefault: gradesTab.defaultPeriod?.id === period.id,
         overall: num(ov.overallAverage), classOverall: num(ov.classAverage),
-        subjects: ov.subjectsAverages.map(s => ({ name: s.subject.name, color: s.backgroundColor || null, student: num(s.student), classAvg: num(s.class_average), max: num(s.max), min: num(s.min), outOf: num(s.outOf) ?? 20 })),
-        grades: ov.grades.filter(g => num(g.value) !== null).map(g => ({
-          subject: g.subject.name, title: g.comment || "Évaluation", value: num(g.value), outOf: num(g.outOf) ?? 20,
+        subjects: ov.subjectsAverages.map(s => ({ id: s.subject.id, name: s.subject.name, color: s.backgroundColor || null, student: num(s.student), classAvg: num(s.class_average), max: num(s.max), min: num(s.min), outOf: num(s.outOf) ?? 20 })),
+        grades: ov.grades.map(g => ({ g, v: num(g.value) ?? (ZERO_KINDS.includes(g.value?.kind) ? 0 : null) })).filter(x => x.v !== null).map(({ g, v }) => ({
+          subject: g.subject.name, subjectId: g.subject.id, title: g.comment || "Évaluation", value: v, outOf: num(g.outOf) ?? 20, zero: v === 0 && num(g.value) === null,
           coef: g.coefficient ?? 1, date: iso(g.date), classAvg: num(g.average), max: num(g.max), min: num(g.min),
           isBonus: !!g.isBonus, isOptional: !!g.isOptional
         }))

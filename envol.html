@@ -837,10 +837,16 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ACC_KEYS = new Set(["xp", "hw", "hw.xp", "streak.v2", "rec.calc", "poll", "mail.read", "mail.sent", "mail.new", "pronote.child"]);
+// One space per Pronote account (address + username), so a sister's account does not share your level
+const accId = () => { try { const c = JSON.parse(localStorage.getItem("envol.pronote") || "null"); if (!c?.username) return "demo"; let h = 0; for (const ch of (c.url || "") + "|" + c.username.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) | 0; return "a" + (h >>> 0).toString(36); } catch { return "demo"; } };
+const skey = k => ACC_KEYS.has(k) ? `envol.u.${accId()}.${k}` : "envol." + k;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("envol." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("envol." + k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = localStorage.getItem(skey(k)); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(skey(k), JSON.stringify(v)); } catch {} }
 };
+// Before accounts were separated, progress was shared: it now goes to the account that is connected
+try { if (localStorage.getItem("envol.pronote")) for (const k of ACC_KEYS) { const v = localStorage.getItem("envol." + k); if (v != null) { if (localStorage.getItem(skey(k)) == null) localStorage.setItem(skey(k), v); localStorage.removeItem("envol." + k); } } } catch {}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const COLL = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 const byFr = (x, y) => COLL.compare(x, y);
@@ -975,8 +981,9 @@ function subjAvg(list, pick, loop = false) {
 }
 function subjectAverages() {
   const by = {};
-  for (const g of GRADES) (by[g[0]] ||= []).push(g);
-  return Object.entries(by).map(([s, list]) => {
+  for (const g of GRADES) (by[g[9] ?? g[0]] ||= []).push(g);
+  return Object.values(by).map(list => {
+    const s = list[0][0];
     const avg = subjAvg(list, g => [g[2], g[3] || 20]);
     const p = (REAL_AVG || []).find(x => x.s === s);
     return { s, avg, cls: p?.cls ?? subjAvg(list, g => g[6] == null ? null : [g[6], 20]) };
@@ -1033,8 +1040,8 @@ function renderHome() {
   if (nextAl) $("#h-sub").textContent += ` Attention : ${KINDS[nextAl[5]].l.toLowerCase()} de ${SUBJ[nextAl[1]].n} ${nextAl[2] === todayIdx && dow <= 4 ? "aujourd'hui" : fmtDay(dayDate(nextAl[2])).split(" ")[0]} !`;
   const gs = mountEcg($("#hs-ecg"), "gen", { mini: true }).map(p => p.v), ga = genAvg();
   $("#hs-avg").textContent = fmtN(ga);
-  const delta = gs.length > 1 ? gs.at(-1) - gs[0] : 0;
-  $("#hs-delta").textContent = gs.length > 1 ? (delta >= 0 ? `+${fmtN(delta)} ${periodWord()}, bravo ! 🎉` : `−${fmtN(-delta)} ${periodWord()}, on s'accroche ! 💪`) : "C'est parti ! 🚀";
+  const delta = gs.length > 1 ? gs.at(-1) - gs.at(-2) : 0; // effect of the latest grade
+  $("#hs-delta").textContent = gs.length > 1 ? (Math.abs(delta) < .005 ? "Moyenne stable avec ta dernière note 👍" : delta > 0 ? `+${fmtN(delta)} avec ta dernière note, bravo ! 🎉` : `−${fmtN(-delta)} avec ta dernière note, on s'accroche ! 💪`) : "C'est parti ! 🚀";
   $("#hs-delta").style.color = delta >= 0 ? "var(--green)" : "var(--danger)";
   $("#next-title").textContent = dow > 4 ? `☀️ Lundi ${dayDate(0).getDate()}` : "☀️ Ta journée";
   const nowH = h + now.getMinutes() / 60;
@@ -1175,7 +1182,7 @@ function yearSeries(key) {
 // One point per day with grades: the average after that day, and the mark(s) of that day (the spike).
 function avgOfList(list, key) {
   if (key !== "gen") return subjAvg(list, g => [g[2], g[3] || 20]);
-  const by = {}; for (const g of list) (by[g[0]] ||= []).push(g);
+  const by = {}; for (const g of list) (by[g[9] ?? g[0]] ||= []).push(g);
   const a = Object.values(by).map(l => subjAvg(l, g => [g[2], g[3] || 20])).filter(v => v != null);
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 }
@@ -1203,7 +1210,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
     const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t], c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
     d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
-  const last = P.at(-1), cur = pts.at(-1).v, delta = cur - pts[0].v;
+  const last = P.at(-1), cur = pts.at(-1).v, delta = n > 1 ? cur - pts.at(-2).v : 0; // effect of the latest grade
   let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;aspect-ratio:${W}/${H}" role="img" aria-label="Ta moyenne note après note : ${fmtN(pts[0].v)} au début, ${fmtN(cur)} maintenant">`;
   if (!mini) {
     [mx, (mn + mx) / 2, mn].filter((v, i, a) => i === 0 || Math.abs(v - a[0]) > .05).forEach(v => s += `<line class="egl" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="eax" x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmtN(Math.round(v * 10) / 10)}</text>`);
@@ -2316,11 +2323,12 @@ const deviceId = () => { let d = store.get("device", null); if (!d) { d = (crypt
 // Saves the new reconnection token as soon as the gateway sends it (before the data arrives)
 function saveToken(refresh) {
   if (!refresh?.token) return;
-  const c = store.get("pronote", {}) || {};
+  const c = store.get("pronote", {}) || {}, before = accId();
   store.set("pronote", { url: refresh.url, username: refresh.username, token: refresh.token, navigatorIdentifier: refresh.navigatorIdentifier || c.navigatorIdentifier || "", deviceUUID: c.deviceUUID || deviceId(), kind: refresh.kind || c.kind || "student" });
   // The Pronote account decides the profile (a parent's QR code makes a parent profile, etc.)
   const p = store.get("profile", null), k = refresh.kind;
   if (p && k && pnKindOf(roleOf(p)) !== k) { p.role = k === "parent" ? "parent" : k === "teacher" ? "prof" : "college"; store.set("profile", p); }
+  if (accId() !== before) { xp = store.get("xp", 0); renderXP(); } // another account: its own level
 }
 async function pnCall(payload) {
   let r;
@@ -2474,7 +2482,8 @@ let pnKeyAdd = n => pnKey(n);
 function setPeriod(i) {
   const periods = REAL_PERIODS || [], cur = periods[i]; PERIOD_IDX = i;
   const k = n => pnKeyAdd(n);
-  GRADES = (cur?.grades || []).map(g => [k(g.subject), g.title, g.value, g.outOf, g.coef, Math.max(0, Math.round((now - new Date(g.date)) / 864e5)), to20(g.classAvg, g.outOf), !!g.isBonus, !!g.isOptional]).sort((a, b) => a[5] - b[5]);
+  const ids = new Set((cur?.subjects || []).map(x => x.id).filter(Boolean));
+  GRADES = (cur?.grades || []).filter(g => !ids.size || !g.subjectId || ids.has(g.subjectId)).map(g => [k(g.subject), g.title, g.value, g.outOf, g.coef, Math.max(0, Math.round((now - new Date(g.date)) / 864e5)), to20(g.classAvg, g.outOf), !!g.isBonus, !!g.isOptional, g.subjectId || g.subject]).sort((a, b) => a[5] - b[5]);
   REAL_AVG = (cur?.subjects || []).filter(x => x.student != null).map(x => ({ s: k(x.name), avg: to20(x.student, x.outOf), cls: to20(x.classAvg, x.outOf) })).sort((a, b) => b.avg - a.avg);
   if (!REAL_AVG.length) REAL_AVG = null;
   REAL_OVERALL = cur?.overall ?? null;
