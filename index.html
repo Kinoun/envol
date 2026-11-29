@@ -34,6 +34,7 @@
   --ai-soft: #F2EDFF;
   --ai-line: #D9CCFF;
   --hl: #8DEBCB;          /* average highlight (turquoise) */
+  --g-red: #E0263F; --g-orange: #EF7A12; --g-yellow: #C99A00; --g-green: #12A05C;
   --hl-ink: #0B5C47;
   --warn: #B4540A;
   --danger: #D52A43;      /* margin red */
@@ -51,12 +52,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0E1227; --surface: #161B35; --surface-2: #1F2546; --fg: #EDEFFA; --muted: #9AA1C4; --line: #2A3157;
   --accent: #91A6FF; --accent-ink: #0E1227; --accent-soft: #222B5A; --green: #4ED49B; --green-soft: #143628;
-  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
+  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --g-red: #FF5A6E; --g-orange: #FF9A3D; --g-yellow: #FFD23F; --g-green: #3FE08F; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
   --paper: #141933; --rule: #1E2548; --rule-strong: #2B356A; --margin: #8E3C4C; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0E1227; --surface: #161B35; --surface-2: #1F2546; --fg: #EDEFFA; --muted: #9AA1C4; --line: #2A3157;
   --accent: #91A6FF; --accent-ink: #0E1227; --accent-soft: #222B5A; --green: #4ED49B; --green-soft: #143628;
-  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
+  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --g-red: #FF5A6E; --g-orange: #FF9A3D; --g-yellow: #FFD23F; --g-green: #3FE08F; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
   --paper: #141933; --rule: #1E2548; --rule-strong: #2B356A; --margin: #8E3C4C; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -188,6 +189,9 @@ button.subj:hover { background: var(--surface-2); }
 .msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
 .msg.ai { align-self: flex-start; background: var(--surface-2); border-bottom-left-radius: 4px; }
 .msg.note { align-self: center; font-size: .82rem; color: var(--muted); background: transparent; text-align: center; }
+.att-btn { padding: 10px 12px; font-size: 1.1rem; cursor: pointer; }
+.attach-row { display: flex; gap: 8px; align-items: center; padding: 8px 12px 0; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+.attach-row img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: end; }
 .composer textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 10px 12px; font: inherit; min-height: 44px; max-height: 140px; }
 .suggest { display: grid; gap: 8px; }
@@ -718,8 +722,11 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
               <button class="btn small ghost" id="chat-reset">Nouvelle discussion</button>
             </div>
             <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="attach-row" id="chat-att" hidden></div>
             <form class="composer" id="composer">
-              <textarea id="chat-in" rows="1" placeholder="Pose ta question ou colle ton exercice…"></textarea>
+              <label class="btn ghost att-btn" for="chat-file" title="Ajouter une photo de ton exercice" aria-label="Ajouter une photo de ton exercice">📎</label>
+              <input type="file" id="chat-file" accept="image/*" hidden>
+              <textarea id="chat-in" rows="1" placeholder="Pose ta question, colle un lien ou ajoute une photo 📎"></textarea>
               <button class="btn" id="chat-send" type="submit">Envoyer</button>
               <button class="btn ghost" id="chat-stop" type="button" hidden>Stop</button>
             </form>
@@ -1023,7 +1030,7 @@ function renderHome() {
     return `<a class="mini" href="#edt" style="--c:${al ? KINDS[al[5]].c : S.c}"><span class="num">${hh(s)}</span><span style="display:grid;min-width:0"><b>${S.n}</b><small>${esc(room || "")}</small></span>${al ? kindChip(al[5]) : ""}</a>`; }).join("")
     : `<p class="tip">Pas de cours ce jour-là.</p>`;
   $("#home-grades").innerHTML = GRADES.length ? GRADES.slice(0, 4).map(([sub, t, v, on]) => { const S = SUBJ[sub];
-    return `<button type="button" class="mini" data-subj="${sub}" style="--c:${S.c};text-align:left;border-top:0;border-right:0;border-bottom:0;font:inherit;cursor:pointer"><span class="num">${fmtN(v)}<small>/${on}</small></span><span style="display:grid;min-width:0"><b>${S.n}</b><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t)}</small></span></button>`; }).join("")
+    return `<button type="button" class="mini" data-subj="${sub}" style="--c:${S.c};text-align:left;border-top:0;border-right:0;border-bottom:0;font:inherit;cursor:pointer"><span class="num" style="color:${gradeColor(v / (on || 20) * 20)}">${fmtN(v)}<small>/${on}</small></span><span style="display:grid;min-width:0"><b>${S.n}</b><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t)}</small></span></button>`; }).join("")
     : `<p class="tip">Pas encore de note sur cette période.</p>`;
   $("#home-agenda").innerHTML = ev.length ? ev.map(([d, t, s]) => { const dt = new Date(d + "T12:00");
     return `<div class="ev"><div class="date"><small>${dt.toLocaleDateString("fr-FR", { month: "short" })}</small><b class="num">${dt.getDate()}</b></div><div style="min-width:0"><b>${t}</b><br><small style="color:var(--muted)">${dt.toLocaleDateString("fr-FR", { weekday: "long" })}, ${s}</small></div></div>`; }).join("")
@@ -1243,10 +1250,11 @@ function lessonRow([d, s, e, sub, room, flag]) {
     : flag === "salle" ? `<span class="chip" style="background:var(--sun-soft);color:var(--warn)">Salle B03</span>` : "";
   return `<div class="lesson ${flag === "salle" ? "changed" : ""}"><span class="t num">${hh(s)}<br><small>${hh(e)}</small></span><span class="bar" style="background:${S.c}"></span><div style="min-width:0"><b style="${flag === "annule" ? "text-decoration:line-through" : ""}">${S.n}</b><small>${S.p}, ${room}</small></div>${tag}</div>`;
 }
+// Colour of a mark on /20: under 5 red, 5 to 13 orange, 13 to 16 yellow, 16 and more green
+const gradeColor = v20 => v20 == null ? "var(--muted)" : v20 < 5 ? "var(--g-red)" : v20 < 13 ? "var(--g-orange)" : v20 < 16 ? "var(--g-yellow)" : "var(--g-green)";
 function gradeRow([s, t, v, on, coef, ago, ca]) {
   const S = SUBJ[s]; const d = new Date(now); d.setDate(now.getDate() - ago);
-  const good = ca == null ? v / on >= .5 : v / on * 20 >= ca;
-  return `<div class="grade" data-subj="${s}" role="button" tabindex="0"><div class="val num" style="color:${good ? "var(--green)" : "var(--warn)"}">${fmtN(v)}<small style="display:block;font-size:.7rem;color:var(--muted)">/${on}</small></div>
+  return `<div class="grade" data-subj="${s}" role="button" tabindex="0"><div class="val num" style="color:${gradeColor(v / (on || 20) * 20)}">${fmtN(v)}<small style="display:block;font-size:.7rem;color:var(--muted)">/${on}</small></div>
     <div style="min-width:0"><b>${S.n}</b><br><small>${t}, coef ${coef}, ${fmtShort(d)}</small></div>
     <small class="num" style="text-align:right">Classe<br><b style="color:var(--fg)">${fmtN(ca == null ? null : ca * on / 20)}</b></small></div>`;
 }
@@ -1287,7 +1295,7 @@ function renderNotes() {
     const S = SUBJ[s];
     return `<button type="button" class="subj" data-subj="${s}" aria-label="Voir toutes les notes de ${S.n}"><div class="name"><span class="dot" style="background:${S.c}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${S.n}</span></div>
       <div class="meter" aria-label="Moyenne ${fmtN(avg)} sur 20, classe ${fmtN(cls)}"><i style="width:${avg * 5}%;background:${S.c}"></i>${cls == null ? "" : `<b style="left:${cls * 5}%"></b>`}</div>
-      <div class="score num">${fmtN(avg)} <span class="chev">›</span></div></button>`;
+      <div class="score num" style="color:${gradeColor(avg)}">${fmtN(avg)} <span class="chev">›</span></div></button>`;
   }).join("");
   $("#grade-list").innerHTML = GRADES.slice(0, 8).map(gradeRow).join("");
   if (!$("#evo-subj").options.length) $("#evo-subj").innerHTML = `<option value="gen">Moyenne générale</option>` + av.map(a => `<option value="${a.s}">${SUBJ[a.s].n}</option>`).join("");
@@ -1358,7 +1366,9 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-hw]");
   if (c) {
     const d = hwDone(), id = c.dataset.hw; d[id] = !d[id]; store.set("hw", d);
-    if (d[id]) gainXP(20, "devoir terminé");
+    // XP only the first time a homework is ticked (untick + tick again gives nothing)
+    const got = store.get("hw.xp", []);
+    if (d[id] && !got.includes(id)) { store.set("hw.xp", [...got, id].slice(-500)); gainXP(20, "devoir terminé"); }
     renderHW(); renderHome();
   }
   const h = e.target.closest("[data-help]");
@@ -1382,7 +1392,7 @@ const MODES = {
   explique: "MODE « M'EXPLIQUER » : explique la notion simplement, comme à un élève de 13 ans, avec un exemple concret de la vie quotidienne, puis propose un mini-exercice pour vérifier.",
   verifie: "MODE « VÉRIFIER » : l'élève donne sa réponse ou son raisonnement. Dis ce qui est juste, montre précisément où se trouve l'erreur s'il y en a une, sans refaire tout l'exercice à sa place."
 };
-const RULES = () => `Tu es le Coach d'Envol, un tuteur bienveillant pour des collégiens français (ici ${prof().name}, en ${prof().classe}). Réponds en français, en phrases courtes, avec un ton chaleureux et encourageant, en 120 mots maximum. N'utilise pas de Markdown (pas de **, pas de #) ; utilise des retours à la ligne et des tirets simples si besoin. Le but est que l'élève comprenne et progresse : tu ne fais pas les devoirs à sa place, tu ne rédiges pas de rédaction complète. Si la question n'a rien à voir avec l'école, réponds en une phrase puis ramène gentiment vers le travail.
+const RULES = () => `Tu es le Coach d'Envol, un tuteur bienveillant pour des collégiens français (ici ${prof().name}, en ${prof().classe}). Réponds en français, en phrases courtes, avec un ton chaleureux et encourageant, en 180 mots maximum, et termine toujours ta dernière phrase. Si l'élève envoie le texte d'une photo ou d'une page web, sers-t'en pour vérifier son travail et lui montrer ce qui va et ce qui coince. N'utilise pas de Markdown (pas de **, pas de #) ; utilise des retours à la ligne et des tirets simples si besoin. Le but est que l'élève comprenne et progresse : tu ne fais pas les devoirs à sa place, tu ne rédiges pas de rédaction complète. Si la question n'a rien à voir avec l'école, réponds en une phrase puis ramène gentiment vers le travail.
 ${MODES[mode]}
 Devoirs en cours de l'élève, pour contexte : ${HW.filter(x => !hwDone()[x[0]]).map(x => SUBJ[x[1]].n + " : " + x[3]).join(" | ")}`;
 const SUGG = [
@@ -1410,12 +1420,39 @@ const ERR = {
   session_expired: "Ta session a expiré : reconnecte-toi à Claude.",
   sampling_disabled: "Le coach IA n'est pas disponible pour ce compte."
 };
+// Photo of an exercise: the text is read in the browser (OCR), then sent to the coach with the question
+let chatAtt = null; // { url, text, busy }
+async function ocrImage(file) {
+  if (!window.Tesseract) await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = ko; document.head.append(s); });
+  const { data } = await Tesseract.recognize(file, "fra");
+  return (data?.text || "").replace(/\n{3,}/g, "\n\n").trim();
+}
+function renderAtt() {
+  const box = $("#chat-att"); box.hidden = !chatAtt;
+  if (!chatAtt) { box.innerHTML = ""; return; }
+  box.innerHTML = `<img src="${chatAtt.url}" alt="Photo ajoutée"><span>${chatAtt.busy ? "Lecture de la photo…" : chatAtt.text ? "Photo lue ✔ Pose ta question puis envoie." : "Je n'ai pas réussi à lire de texte sur cette photo."}</span><button class="btn small ghost" type="button" id="att-x">Retirer</button>`;
+  $("#att-x").onclick = () => { chatAtt = null; renderAtt(); };
+}
+async function addChatImage(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  chatAtt = { url: URL.createObjectURL(file), text: "", busy: true }; renderAtt();
+  const mine = chatAtt;
+  try { const t = await ocrImage(file); if (chatAtt === mine) { chatAtt.text = t.slice(0, 6000); chatAtt.busy = false; renderAtt(); } }
+  catch { if (chatAtt === mine) { chatAtt.busy = false; renderAtt(); toast("Impossible de lire la photo. Recopie l'exercice dans le message."); } }
+}
+$("#chat-file").addEventListener("change", e => { addChatImage(e.target.files[0]); e.target.value = ""; });
+$("#chat-in").addEventListener("paste", e => { const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile(); if (f) { e.preventDefault(); addChatImage(f); } });
 async function send() {
-  const box = $("#chat-in"), q = box.value.trim();
+  const box = $("#chat-in");
+  let q = box.value.trim();
+  if (chatAtt?.busy) { toast("Attends que la photo soit lue…"); return; }
+  if (!q && chatAtt?.text) q = "Peux-tu vérifier mon travail sur cette photo ?";
   if (!q || ctl) return;
   if (!sample) { bubble("note", sampleReady ? "Le coach IA n'est pas disponible dans cette vue." : "Le coach démarre, réessaie dans un instant."); return; }
-  box.value = ""; bubble("me", q);
-  turns.push({ role: "user", content: q });
+  box.value = ""; bubble("me", q + (chatAtt ? "\n📎 Photo jointe" : ""));
+  const content = chatAtt?.text ? `${q}\n\n[Texte lu sur la photo envoyée par l'élève (lecture automatique, il peut y avoir des erreurs)]\n${chatAtt.text}` : q;
+  chatAtt = null; renderAtt();
+  turns.push({ role: "user", content });
   const out = bubble("ai", "Je réfléchis…");
   ctl = new AbortController();
   $("#chat-send").hidden = true; $("#chat-stop").hidden = false;
@@ -1470,6 +1507,17 @@ const mailRead = () => store.get("mail.read", ["t3", "t4", "t5"]);
 const mailSent = () => store.get("mail.sent", {});
 const mailNew = () => store.get("mail.new", []);
 let REAL_THREADS = null; // Pronote discussions, when connected
+let REAL_RECIPIENTS = null; // teachers the student can write to, from Pronote
+// Sends a message through Pronote (reply with `ref`, or new discussion with `to` + `subject`)
+async function pnSend(msg) {
+  const c = store.get("pronote", null);
+  if (!c || c.expired) throw new Error("Reconnecte-toi à Pronote pour envoyer des messages.");
+  for (let i = 0; i < 20 && Date.now() - store.get("pronote.lock", 0) < 120000; i++) await new Promise(r => setTimeout(r, 1500)); // wait for an update in progress
+  store.set("pronote.lock", Date.now());
+  try { return await pnCall({ action: "send", url: c.url, username: c.username, token: c.token, navigatorIdentifier: c.navigatorIdentifier || "", deviceUUID: c.deviceUUID, kind: c.kind || pnKindOf(roleOf(prof())), child: store.get("pronote.child", 0), ...msg }); }
+  catch (e) { if (e.status === 401) { store.set("pronote", { ...c, expired: true }); showExpired(); } throw e; }
+  finally { store.set("pronote.lock", 0); }
+}
 function allThreads() {
   if (REAL_THREADS) return REAL_THREADS;
   const sent = mailSent();
@@ -1514,17 +1562,24 @@ function renderThreadView() {
   if (openThread === "new") {
     view.innerHTML = `<div class="thread-head"><button class="btn small ghost back" type="button" data-mail-back>Retour</button><h2>Nouveau message</h2></div>
       <form class="compose" id="compose-form" style="grid-row: span 2">
-        <div class="field"><label class="label" for="cmp-to">Destinataire</label><select id="cmp-to">${Object.entries(CONTACTS).sort((a, b) => byFr(a[1].n.replace(/^(M\.|Mme)\s+/, ""), b[1].n.replace(/^(M\.|Mme)\s+/, ""))).map(([k, c]) => `<option value="${k}">${esc(c.n)} (${esc(c.r)})</option>`).join("")}</select></div>
+        <div class="field"><label class="label" for="cmp-to">Destinataire</label><select id="cmp-to">${REAL_RECIPIENTS ? REAL_RECIPIENTS.slice().sort((a, b) => byFr(a.name.replace(/^(M\.|Mme)\s+/, ""), b.name.replace(/^(M\.|Mme)\s+/, ""))).map(r => `<option value="pnr:${esc(r.id)}">${esc(r.name)}${r.subjects.length ? ` (${esc(r.subjects.join(", "))})` : ""}${r.principal ? " · prof principal" : ""}</option>`).join("") : ""}${REAL_RECIPIENTS ? "" : Object.entries(CONTACTS).sort((a, b) => byFr(a[1].n.replace(/^(M\.|Mme)\s+/, ""), b[1].n.replace(/^(M\.|Mme)\s+/, ""))).map(([k, c]) => `<option value="${k}">${esc(c.n)} (${esc(c.r)})</option>`).join("")}</select></div>
         <div class="field"><label class="label" for="cmp-subj">Objet</label><input id="cmp-subj" maxlength="80" placeholder="Ex. : Question sur le DM"></div>
         <div class="field"><label class="label" for="cmp-body">Message</label><textarea id="cmp-body" placeholder="Écris ton message…"></textarea></div>
         <div class="reply-actions"><div class="row">${aiControls("cmp")}</div><button class="btn" type="submit">Envoyer</button></div>
         <p class="tip" id="cmp-err"></p>
       </form>`;
-    wireAI("cmp", () => CONTACTS[$("#cmp-to").value]);
+    wireAI("cmp", () => { const v = $("#cmp-to").value; if (v.startsWith("pnr:")) { const r = REAL_RECIPIENTS.find(x => "pnr:" + x.id === v); return { n: r?.name || "ton professeur", r: (r?.subjects || []).join(", ") || "professeur" }; } return CONTACTS[v]; });
     $("#compose-form").addEventListener("submit", e => {
       e.preventDefault();
       const subj = $("#cmp-subj").value.trim(), body = $("#cmp-body").value.trim();
       if (!subj || !body) { $("#cmp-err").textContent = !subj ? "Ajoute un objet pour que ton prof s'y retrouve." : "Ton message est vide."; return; }
+      const to = $("#cmp-to").value;
+      if (to.startsWith("pnr:")) {
+        const btn = e.submitter; if (btn) { btn.disabled = true; btn.textContent = "Envoi…"; }
+        pnSend({ to: [to.slice(4)], subject: subj, content: body }).then(() => { toast("Message envoyé dans Pronote ✉️"); openThread = null; renderMail(); setTimeout(() => pronoteSync(true), 1500); })
+          .catch(x => { $("#cmp-err").textContent = x.message || "L'envoi a échoué. Réessaie."; if (btn) { btn.disabled = false; btn.textContent = "Envoyer"; } });
+        return;
+      }
       const id = "n" + Date.now();
       store.set("mail.new", [{ id, w: $("#cmp-to").value, s: subj }, ...mailNew()]);
       const s = mailSent(); s[id] = [{ text: body, ts: Date.now() }]; store.set("mail.sent", s);
@@ -1539,8 +1594,8 @@ function renderThreadView() {
   view.innerHTML = `<div class="thread-head"><button class="btn small ghost back" type="button" data-mail-back>Retour</button>
       <span class="avatar" style="background:${C.c}">${initials(C.n)}</span><div style="min-width:0"><h2>${esc(t.s)}</h2><small>${esc(C.n)}, ${esc(C.r)}</small></div></div>
     <div class="thread-body" id="thread-body">${t.msgs.map(m => `<div class="mail ${m.me ? "me" : ""}"><div class="bubble">${esc(m.text)}</div>${m.att ? `<span class="attach"><svg width="14" height="14"><use href="#i-clip"/></svg>${esc(m.att)}</span>` : ""}<small>${m.me ? "Toi" : esc(C.n)}, ${fmtWhen(m.ts)}</small></div>`).join("")}</div>
-    ${REAL_THREADS ? `<div class="reply"><p class="tip">Messages de Pronote, en lecture seule. Pour répondre, utilise Pronote : l'envoi depuis Envol arrive bientôt.</p></div>` : ""}
-    <form class="reply" id="reply-form" ${REAL_THREADS ? "hidden" : ""}>
+    ${t.ref === null ? `<div class="reply"><p class="tip">Cette conversation ne peut pas recevoir de réponse depuis Envol.</p></div>` : ""}
+    <form class="reply" id="reply-form" ${t.ref === null ? "hidden" : ""}>
       <label class="label" for="reply-in">Répondre à ${esc(C.n)}</label>
       <textarea id="reply-in" placeholder="Écris ta réponse…">${esc(store.get("draft." + t.id, ""))}</textarea>
       <div class="reply-actions"><div class="row">${aiControls("rep")}</div><button class="btn" type="submit">Envoyer</button></div>
@@ -1551,6 +1606,14 @@ function renderThreadView() {
   $("#reply-form").addEventListener("submit", e => {
     e.preventDefault();
     const body = $("#reply-in").value.trim(); if (!body) return;
+    if (t.ref) {
+      const btn = e.submitter; if (btn) { btn.disabled = true; btn.textContent = "Envoi…"; }
+      pnSend({ ref: t.ref, content: body }).then(() => {
+        t.msgs.push({ me: true, ts: Date.now(), text: body }); store.set("draft." + t.id, "");
+        toast("Message envoyé dans Pronote ✉️"); renderMail(); setTimeout(() => pronoteSync(true), 1500);
+      }).catch(x => { toast(x.message || "L'envoi a échoué. Réessaie."); if (btn) { btn.disabled = false; btn.textContent = "Envoyer"; } });
+      return;
+    }
     const s = mailSent(); (s[t.id] ||= []).push({ text: body, ts: Date.now() }); store.set("mail.sent", s);
     store.set("draft." + t.id, "");
     toast("Message envoyé"); renderMail();
@@ -2208,7 +2271,7 @@ async function pnCall(payload) {
       for (;;) { const { done, value } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 1); } }
       take(buf);
     } catch { if (!out.refresh) throw Object.assign(new Error("La connexion à Pronote a été coupée. Réessaie."), { status: 0 }); }
-    if (out.error || !out.data) throw Object.assign(new Error(out.error || "La mise à jour a été coupée. Réessaie."), { status: 502, code: out.code });
+    if (out.error || (!out.data && !out.ok)) throw Object.assign(new Error(out.error || "La mise à jour a été coupée. Réessaie."), { status: 502, code: out.code });
     return out;
   }
   const d = await r.json().catch(() => ({}));
@@ -2395,14 +2458,15 @@ function applyRealUnsafe(data, syncedAt) {
   $("#period-field").hidden = REAL_PERIODS.length < 2;
   $("#period-sel").innerHTML = REAL_PERIODS.map((p, i) => `<option value="${i}" ${i === curIdx ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   // Messages (read-only)
+  REAL_RECIPIENTS = data.recipients?.length ? data.recipients : null;
   REAL_THREADS = (data.discussions || []).filter(d => d.messages?.length).map((d, i) => {
     const who = d.messages.find(m => m.author)?.author || d.creator || "Pronote";
     const ck = "pn" + pnKey(who);
     if (!CONTACTS[ck]) CONTACTS[ck] = { n: who, r: "Pronote", c: PN_PALETTE[Object.keys(CONTACTS).length % PN_PALETTE.length] };
-    return { id: "pn_" + i + "_" + (d.date || ""), w: ck, s: d.subject, unread: d.unread, msgs: d.messages.map(m => ({ me: !m.author, ts: new Date(m.date).getTime(), text: m.content || "(message vide)", att: (m.files || []).join(", ") })) };
+    return { id: "pn_" + i + "_" + (d.date || ""), ref: d.ref || null, w: ck, s: d.subject, unread: d.unread, msgs: d.messages.map(m => ({ me: !m.author, ts: new Date(m.date).getTime(), text: m.content || "(message vide)", att: (m.files || []).join(", ") })) };
   }).sort((a, b) => b.msgs.at(-1).ts - a.msgs.at(-1).ts);
   if (!(data.discussions || []).length && (data.errors || []).some(e => e.startsWith("messagerie"))) REAL_THREADS = null;
-  $("#mail-new").hidden = !!REAL_THREADS;
+  $("#mail-new").hidden = !!REAL_THREADS && !REAL_RECIPIENTS;
   // News, canteen, holidays, school life
   REAL_NEWS = (data.news || []).length ? data.news : null;
   if (REAL_NEWS) NEWS = REAL_NEWS.map(n => [n.title, n.content, [n.author, n.date ? new Date(n.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : ""].filter(Boolean).join(", ")]);
@@ -2421,7 +2485,7 @@ function applyRealUnsafe(data, syncedAt) {
   if (data.errors?.length) console.warn("Envol: sections Pronote non récupérées", data.errors);
   setPeriod(curIdx);
   renderTT(); renderHW(); renderMail(); renderChildPick(); applyRoleUI(); renderHome();
-  if (p) { $("#side-name").textContent = `${p.name}, ${p.classe}`; $("#side-school").textContent = `${p.school || ""}, Pronote connecté`; }
+  if (p) { applyRoleUI(); $("#side-school").textContent = `${p.school || ""}, Pronote connecté`; }
   setSyncLabel();
 }
 $("#period-sel").addEventListener("change", e => setPeriod(+e.target.value));

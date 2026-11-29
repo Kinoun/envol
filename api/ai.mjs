@@ -53,6 +53,25 @@ async function viaGateway({ apiKey, max_tokens, messages }) {
   throw last;
 }
 
+// Links in the student's last message: the page text is read here and given to the coach (https only,
+// public hosts only, small pages, short timeout).
+async function readLinks(text) {
+  const urls = [...new Set(String(text).match(/https:\/\/[^\s<>"')]+/g) || [])].slice(0, 2);
+  let extra = "";
+  for (const u of urls) {
+    try {
+      const url = new URL(u);
+      if (/^(localhost|.*\.local|.*\.internal)$/i.test(url.hostname) || /^[\d.]+$|:/.test(url.hostname)) continue;
+      const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "EnvolCoach/1.0", Accept: "text/html,text/plain" } });
+      if (!r.ok || !/text\/(html|plain)/.test(r.headers.get("content-type") || "")) continue;
+      const html = (await r.text()).slice(0, 400000);
+      const body = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+      if (body) extra += `\n\n[Contenu de la page ${url.href} (extrait)] ${body.slice(0, 6000)}`;
+    } catch {}
+  }
+  return extra;
+}
+
 export default async function handler(req, res) {
   const oidc = process.env.VERCEL_OIDC_TOKEN || req.headers["x-vercel-oidc-token"];
   const direct = !!process.env.ANTHROPIC_API_KEY;
@@ -71,18 +90,30 @@ export default async function handler(req, res) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (messages.at(-1)?.role !== "user") return json(res, 400, { error: "Le dernier message doit venir de l'élève.", code: "invalid_request" });
   if (messages.reduce((t, m) => t + m.content.length, 0) > MAX_TOTAL) return json(res, 413, { error: "Message trop long.", code: "prompt_too_large" });
+  const links = await readLinks(messages.at(-1).content);
+  if (links) messages.at(-1).content += links;
 
   try {
-    const max_tokens = kind === "json" ? 4000 : 2000;
-    const response = direct
+    // The free models reason before answering: that reasoning counts in max_tokens, so the limit is generous.
+    const max_tokens = kind === "json" ? 12000 : 8000;
+    const ask = msgs => direct
       // Direct Anthropic API: if Claude declines for safety reasons, the API retries on a fallback model in the same call.
-      ? await new Anthropic().beta.messages.create({ model: MODEL, max_tokens, system: SYSTEM, output_config: { effort: kind === "json" ? "low" : "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages })
+      ? new Anthropic().beta.messages.create({ model: MODEL, max_tokens, system: SYSTEM, output_config: { effort: kind === "json" ? "low" : "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: msgs })
       // Vercel AI Gateway (Anthropic Messages API), authenticated with the project's OIDC token.
-      : await viaGateway({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, max_tokens, messages });
+      : viaGateway({ apiKey: process.env.AI_GATEWAY_API_KEY || oidc, max_tokens, messages: msgs });
+    const response = await ask(messages);
     if (response.stop_reason === "refusal") return json(res, 200, { error: "Je ne peux pas répondre à ça. Reformule ta question autour de tes cours.", code: "refused" });
-    const text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
+    let text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim(), stop = response.stop_reason;
+    // Cut off by the length limit: ask once for the rest of the answer, and join the two parts
+    if (stop === "max_tokens" && text && kind !== "json") {
+      try {
+        const more = await ask([...messages, { role: "assistant", content: text }, { role: "user", content: "Ta réponse a été coupée. Continue exactement là où tu t'es arrêté, sans répéter ce que tu as déjà écrit." }]);
+        const rest = more.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
+        if (rest) { text += (/[\s]$/.test(text) || /^[,.;:!?)]/.test(rest) ? "" : " ") + rest; stop = more.stop_reason; }
+      } catch {}
+    }
     if (!text) return json(res, 502, { error: "Pas de réponse. Réessaie.", code: "empty_completion" });
-    return json(res, 200, { text, truncated: response.stop_reason === "max_tokens" });
+    return json(res, 200, { text, truncated: stop === "max_tokens" });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return json(res, 429, { error: "L'IA est très demandée. Réessaie dans une minute.", code: "rate_limited" });
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) { console.error("ai auth", e.status, String(e.message).slice(300, 1200)); return json(res, 503, { error: "La clé de l'IA n'est pas valide. Vérifie-la dans Vercel.", code: "not_configured" }); }
