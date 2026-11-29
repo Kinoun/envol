@@ -90,6 +90,30 @@ main { min-width: 0; padding-block: 28px 48px; padding-left: max(16px, env(safe-
 .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 22px; }
 .view-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
 .view-head p { color: var(--muted); }
+/* Colourful page headers, like the home tiles: one gradient per page */
+section[data-view] > .view-head { --v1: #4F8BFF; --v2: #3D5BFF; padding: 20px 22px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, var(--v1), var(--v2)); box-shadow: 0 10px 26px color-mix(in srgb, var(--v2) 30%, transparent); }
+section[data-view] > .view-head h1 { color: #fff; }
+section[data-view] > .view-head p, section[data-view] > .view-head .tip { color: rgba(255,255,255,.9); }
+section[data-view] > .view-head .label { color: rgba(255,255,255,.9); }
+section[data-view] > .view-head .sample-tag { background: rgba(255,255,255,.22); color: #fff; border-color: rgba(255,255,255,.4); }
+section[data-view] > .view-head .filters button { background: rgba(255,255,255,.2); color: #fff; border-color: transparent; }
+section[data-view] > .view-head .filters button[aria-pressed="true"] { background: #fff; color: var(--v2); }
+section[data-view] > .view-head .btn.ghost, section[data-view] > .view-head .btn:not(.green) { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.35); }
+section[data-view] > .view-head select { background: #fff; color: #1B2340; }
+section[data-view="vie"] > .view-head { --v1: #FF8A4C; --v2: #FF4E50; }
+section[data-view="edt"] > .view-head { --v1: #36C5FF; --v2: #3D6BFF; }
+section[data-view="notes"] > .view-head { --v1: #2EDB8F; --v2: #0FA89A; }
+section[data-view="devoirs"] > .view-head { --v1: #FFB534; --v2: #FF7A1A; }
+section[data-view="messages"] > .view-head { --v1: #FF7EB6; --v2: #FF3D7F; }
+section[data-view="coach"] > .view-head { --v1: #6D5BFF; --v2: #E8479E; }
+section[data-view="jeux"] > .view-head { --v1: #22E0C8; --v2: #0E9BE9; }
+/* Cards of those pages: a coloured band on top, colours taking turns */
+section[data-view]:not([data-view="accueil"]) .card:not(.stage):not(.game-card):not(.ecg) { position: relative; overflow: hidden; }
+section[data-view]:not([data-view="accueil"]) .card:not(.stage):not(.game-card)::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--c1, #FF8A4C), var(--c2, #FF4E50)); pointer-events: none; }
+section[data-view] .grid > .card:nth-child(5n+2) { --c1: #36C5FF; --c2: #3D6BFF; }
+section[data-view] .grid > .card:nth-child(5n+3) { --c1: #2EDB8F; --c2: #0FA89A; }
+section[data-view] .grid > .card:nth-child(5n+4) { --c1: #FF7EB6; --c2: #FF3D7F; }
+section[data-view] .grid > .card:nth-child(5n+5) { --c1: #8E3BE8; --c2: #E8479E; }
 .sample-tag { font-size: .75rem; font-weight: 700; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--line); padding: 4px 10px; border-radius: 99px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
@@ -218,6 +242,11 @@ button.subj:hover { background: var(--surface-2); }
 .game-card .ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 1.6rem; background: color-mix(in srgb, var(--gc) 18%, var(--surface)); flex: none; }
 .game-card p { color: var(--muted); font-size: .9rem; }
 .stage { min-height: 300px; }
+.lesson-step { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, #22D3C5 14%, var(--surface)), color-mix(in srgb, #8E3BE8 14%, var(--surface))); }
+.lesson-step[hidden] { display: none; }
+.lesson-step textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); resize: vertical; }
+.ql-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ql-thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .stage[hidden] { display: none !important; }
 .big-q { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 7vw, 3.4rem); text-align: center; padding: 18px 0 6px; }
 .ans-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -610,18 +639,18 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- VIE SCOLAIRE -->
       <section data-view="vie" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Vie scolaire</h1><p>L'agenda, les actualités, la cantine et les documents du collège.</p></div>
+          <div><h1>🏫 Vie scolaire</h1><p>L'agenda, les actualités, la cantine et les documents du collège.</p></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
         <div class="grid g-2" style="align-items:start">
-          <div class="card"><div class="wtitle"><h2>Agenda</h2></div><div class="grid" style="gap:12px" id="home-agenda"></div></div>
-          <div class="card"><div class="wtitle"><h2>Cantine</h2><span class="tip" id="menu-day"></span></div><div class="menu-list" id="home-menu"></div></div>
-          <div class="card"><div class="wtitle"><h2>Actualités</h2></div><div class="grid" style="gap:12px" id="home-news"></div></div>
+          <div class="card"><div class="wtitle"><h2>📅 Agenda</h2></div><div class="grid" style="gap:12px" id="home-agenda"></div></div>
+          <div class="card"><div class="wtitle"><h2>🍽️ Cantine</h2><span class="tip" id="menu-day"></span></div><div class="menu-list" id="home-menu"></div></div>
+          <div class="card"><div class="wtitle"><h2>📰 Actualités</h2></div><div class="grid" style="gap:12px" id="home-news"></div></div>
           <div class="grid" style="gap:16px">
-            <div class="card"><div class="wtitle"><h2>Absences et retards</h2></div>
+            <div class="card"><div class="wtitle"><h2>🙋 Absences et retards</h2></div>
               <div class="vs-grid"><div><b class="num" id="vs-abs">0</b><small>absence</small></div><div><b class="num" id="vs-del">1</b><small>retard</small></div><div id="vs-third"><b class="num">2</b><small>encouragements</small></div></div>
               <p class="tip" id="vs-note">Pas de punition ce trimestre. Continue comme ça !</p></div>
-            <div class="card"><div class="wtitle"><h2>Casier numérique</h2></div><div class="grid" style="gap:10px" id="home-docs"></div></div>
+            <div class="card"><div class="wtitle"><h2>🗂️ Casier numérique</h2></div><div class="grid" style="gap:10px" id="home-docs"></div></div>
           </div>
         </div>
       </section>
@@ -629,7 +658,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- EMPLOI DU TEMPS -->
       <section data-view="edt" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Emploi du temps</h1><p id="edt-sub"></p>
+          <div><h1>🗓️ Emploi du temps</h1><p id="edt-sub"></p>
             <div class="row" style="margin-top:8px;gap:6px"><button class="btn small ghost" type="button" id="tt-prev" hidden>Semaine précédente</button><button class="btn small ghost" type="button" id="tt-today" hidden>Cette semaine</button><button class="btn small ghost" type="button" id="tt-next" hidden>Semaine suivante</button></div></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
@@ -642,7 +671,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- NOTES -->
       <section data-view="notes" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Mes notes</h1><p id="notes-period">1er trimestre, moyennes sur 20</p>
+          <div><h1>📊 Mes notes</h1><p id="notes-period">1er trimestre, moyennes sur 20</p>
             <div class="field" id="period-field" hidden style="margin-top:8px;max-width:260px"><label class="label" for="period-sel">Période</label><select id="period-sel"></select></div></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
@@ -677,7 +706,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- DEVOIRS -->
       <section data-view="devoirs" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Devoirs</h1><p>Coche un devoir fini : +20 XP</p></div>
+          <div><h1>📝 Devoirs</h1><p>Coche un devoir fini : +20 XP</p></div>
           <div class="filters" id="hw-filters">
             <button aria-pressed="true" data-f="todo">À faire</button>
             <button aria-pressed="false" data-f="all">Tout</button>
@@ -691,7 +720,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- MESSAGES -->
       <section data-view="messages" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Messagerie</h1><p>Tes profs, la vie scolaire et ta classe.</p></div>
+          <div><h1>💬 Messagerie</h1><p>Tes profs, la vie scolaire et ta classe.</p></div>
           <span class="sample-tag">Données d'exemple</span>
         </div>
         <div class="card inbox" id="inbox">
@@ -709,7 +738,7 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
       <!-- COACH -->
       <section data-view="coach" class="wrap" hidden>
         <div class="view-head">
-          <div><h1>Coach IA</h1><p>Il t'aide à comprendre. Il ne fait pas tes devoirs à ta place.</p></div>
+          <div><h1>✨ Coach IA</h1><p>Il t'aide à comprendre. Il ne fait pas tes devoirs à ta place.</p></div>
         </div>
         <div class="grid coach">
           <div class="card chat">
@@ -787,6 +816,14 @@ body[data-role=prof] [data-v=notes], body[data-role=prof] [data-v=devoirs], body
             <div class="field" style="flex:1;min-width:180px"><label class="label" for="quiz-topic">Chapitre</label>
               <select id="quiz-topic"></select></div>
             <button class="btn" id="quiz-go">Générer le quiz</button>
+          </div>
+          <div class="lesson-step" id="quiz-lesson" hidden>
+            <h2>📸 Montre-moi ton cours</h2>
+            <p class="tip">Ajoute une ou plusieurs photos de ton cours (ou colle le texte) : le quiz portera <b>seulement</b> sur ce que tu as appris.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" for="ql-file" style="cursor:pointer">📷 Ajouter des photos</label><input type="file" id="ql-file" accept="image/*" multiple hidden><span class="tip" id="ql-state" aria-live="polite"></span></div>
+            <div class="ql-thumbs" id="ql-thumbs"></div>
+            <textarea id="ql-text" rows="4" placeholder="Ou colle ici le texte de ton cours (facultatif)"></textarea>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn green" type="button" id="ql-go">✨ Créer mon quiz</button><button class="btn ghost" type="button" id="ql-skip">Sans cours, questions simples</button></div>
           </div>
           <div class="hud" id="quiz-hud" hidden><span id="quiz-progress"></span><span>Score : <span class="num" id="quiz-score">0</span></span></div>
           <h2 id="quiz-q" style="font-size:1.3rem"></h2>
@@ -927,26 +964,31 @@ addEventListener("hashchange", route);
 let REAL_AVG = null; // subject averages published by Pronote (used only for the class average)
 // Average of one subject, as Pronote computes it: every grade brought back to /20 and weighted by its coefficient;
 // an optional grade counts only if it raises the average; a bonus grade adds only its points above 10.
-function subjAvg(list, pick) {
-  let sum = 0, w = 0; const opt = [], bonus = [];
-  for (const g of list) {
-    const v = pick(g), c = g[4] ?? 1;
-    if (v == null || !Number.isFinite(v) || !(c > 0)) continue;
-    if (g[7]) bonus.push([v, c]); else if (g[8]) opt.push([v, c]); else { sum += v * c; w += c; }
-  }
-  for (const [v, c] of opt.sort((a, b) => b[0] - a[0])) if (!w || v > sum / w) { sum += v * c; w += c; }
-  if (!w) return null;
-  let a = sum / w;
-  for (const [v, c] of bonus) a += Math.max(0, v - 10) * c / w;
-  return Math.min(20, a);
+// Average of one subject, exactly like Papillon (utils/grades/algorithms/subject.ts): points and scales are
+// added up (4/5 + 10/20 = 14/25), grades over 20 or scales over 20 are brought back to /20, a bonus grade adds
+// only its points above half the scale, an optional grade counts only if it does not lower the average.
+// pick(g) gives [value, outOf]. Returns null when the subject has no usable grade.
+function subjAvg(list, pick, loop = false) {
+  let gs = 0, os = 0;
+  list.forEach((g, i) => {
+    const v = pick(g); if (!v) return;
+    const [value, outOf] = v, coefRaw = g[4];
+    if (value == null || !Number.isFinite(value) || value < 0 || coefRaw === 0 || !outOf) return;
+    const c = coefRaw || 1;
+    if (g[8] && !loop) { const without = subjAvg(list.filter((_, j) => j !== i), pick, true) ?? -1, withIt = subjAvg(list, pick, true) ?? -1; if (without > withIt) return; }
+    if (g[7]) { const n = value - outOf / 2; if (n >= 0) { gs += n; os += 1; } return; }
+    if (value > 20 || (c < 1 && outOf - 20 >= -5) || outOf > 20) { gs += value / outOf * 20 * c; os += 20 * c; }
+    else { gs += value * c; os += outOf * c; }
+  });
+  return os > 0 ? Math.min(gs / os * 20, 20) : null;
 }
 function subjectAverages() {
   const by = {};
   for (const g of GRADES) (by[g[0]] ||= []).push(g);
   return Object.entries(by).map(([s, list]) => {
-    const avg = subjAvg(list, g => g[2] / (g[3] || 20) * 20);
+    const avg = subjAvg(list, g => [g[2], g[3] || 20]);
     const p = (REAL_AVG || []).find(x => x.s === s);
-    return { s, avg, cls: p?.cls ?? subjAvg(list, g => g[6]) };
+    return { s, avg, cls: p?.cls ?? subjAvg(list, g => g[6] == null ? null : [g[6], 20]) };
   }).filter(x => x.avg != null).sort((a, b) => b.avg - a.avg);
 }
 const f1 = n => n.toFixed(2).replace(".", ",").replace(/,?0+$/, m => m.startsWith(",") ? "" : m);
@@ -1141,9 +1183,9 @@ function yearSeries(key) {
 /* ---------- Average day after day, drawn like a heart monitor ---------- */
 // One point per day with grades: the average after that day, and the mark(s) of that day (the spike).
 function avgOfList(list, key) {
-  if (key !== "gen") return subjAvg(list, g => g[2] / (g[3] || 20) * 20);
+  if (key !== "gen") return subjAvg(list, g => [g[2], g[3] || 20]);
   const by = {}; for (const g of list) (by[g[0]] ||= []).push(g);
-  const a = Object.values(by).map(l => subjAvg(l, g => g[2] / (g[3] || 20) * 20)).filter(v => v != null);
+  const a = Object.values(by).map(l => subjAvg(l, g => [g[2], g[3] || 20])).filter(v => v != null);
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 }
 function dailySeries(key) {
@@ -1288,7 +1330,7 @@ function renderNotes() {
   const av = subjectAverages();
   const gen = genAvg();
   const withCls = av.filter(x => x.cls != null), cls = withCls.length ? withCls.reduce((a, x) => a + x.cls, 0) / withCls.length : null;
-  $("#avg-note").textContent = REAL_PERIODS ? "Calculée par Envol à partir de tes notes : chaque matière avec ses coefficients (notes bonus et facultatives comprises), puis la moyenne des matières." + (REAL_OVERALL != null && Math.abs(REAL_OVERALL - gen) >= .01 ? ` Pronote affiche ${fmtN(REAL_OVERALL)}.` : "") : "";
+  $("#avg-note").textContent = REAL_PERIODS ? "Calculée par Envol à partir de tes notes, comme Papillon : chaque matière avec ses coefficients et ses barèmes (notes bonus et facultatives comprises), puis la moyenne des matières." + (REAL_OVERALL != null && Math.abs(REAL_OVERALL - gen) >= .01 ? ` Pronote affiche ${fmtN(REAL_OVERALL)}.` : "") : "";
   $("#avg-gen").innerHTML = `${fmtN(gen)}<span>/20</span>`;
   $("#avg-class").textContent = fmtN(cls);
   $("#subj-list").innerHTML = av.map(({ s, avg, cls }) => {
@@ -1930,14 +1972,44 @@ function showQ() {
 }
 $("#quiz-next").onclick = () => { quiz.i++; showQ(); };
 $("#quiz-again").onclick = () => playGame(quiz.replayId);
-async function runAI(s, topic, level, fallback, title, replayId) {
+// Before an AI quiz: ask for the lesson (photos or text), so the questions stay on what the student learnt
+let QL = null; // { args, texts: [], busy: 0 }
+function runAI(...args) {
+  const [s, topic, , , title] = args;
   showStage("st-quiz"); $("#quiz-title").textContent = title; $("#quiz-setup").hidden = true; $("#quiz-hud").hidden = true; $("#quiz-again").hidden = true;
+  $("#quiz-choices").innerHTML = ""; $("#quiz-next").hidden = true; $("#quiz-explain").textContent = ""; $("#quiz-q").textContent = "";
+  if (!sample) { runAIQuiz(...args); return; }
+  QL = { args, texts: [], busy: 0 };
+  $("#quiz-lesson").hidden = false; $("#ql-thumbs").innerHTML = ""; $("#ql-text").value = ""; $("#ql-state").textContent = "";
+}
+$("#ql-file").addEventListener("change", async e => {
+  const files = [...e.target.files].slice(0, 6); e.target.value = "";
+  if (!QL) return;
+  const mine = QL;
+  for (const f of files) {
+    const img = document.createElement("img"); img.src = URL.createObjectURL(f); img.alt = "Photo du cours"; $("#ql-thumbs").append(img);
+    mine.busy++; $("#ql-state").textContent = "Lecture des photos…";
+    ocrImage(f).then(t => { if (t) mine.texts.push(t); }).catch(() => {}).finally(() => {
+      mine.busy--; if (QL === mine) $("#ql-state").textContent = mine.busy ? "Lecture des photos…" : mine.texts.length ? `${mine.texts.length} photo${mine.texts.length > 1 ? "s" : ""} lue${mine.texts.length > 1 ? "s" : ""} ✔` : "Je n'ai pas réussi à lire ces photos : colle le texte du cours.";
+    });
+  }
+});
+$("#ql-go").onclick = () => {
+  if (!QL) return;
+  if (QL.busy) { toast("Attends la fin de la lecture des photos…"); return; }
+  const lesson = [...QL.texts, $("#ql-text").value.trim()].filter(Boolean).join("\n\n").slice(0, 9000);
+  if (!lesson) { toast("Ajoute une photo ou colle le texte de ton cours, ou choisis « Sans cours »."); return; }
+  const a = QL.args; QL = null; $("#quiz-lesson").hidden = true; runAIQuiz(...a, lesson);
+};
+$("#ql-skip").onclick = () => { if (!QL) return; const a = QL.args; QL = null; $("#quiz-lesson").hidden = true; runAIQuiz(...a, ""); };
+async function runAIQuiz(s, topic, level, fallback, title, replayId, lesson = "") {
+  showStage("st-quiz"); $("#quiz-title").textContent = title; $("#quiz-setup").hidden = true; $("#quiz-hud").hidden = true; $("#quiz-again").hidden = true; $("#quiz-lesson").hidden = true;
   $("#quiz-choices").innerHTML = ""; $("#quiz-next").hidden = true; $("#quiz-explain").textContent = "";
   let qs = null;
   if (sample) {
     $("#quiz-q").textContent = "L'IA prépare tes questions…";
     try {
-      const r = await sample.json(`Crée un quiz de 5 questions à choix multiple en français pour un collégien (niveau : ${level}, France), matière « ${SUBJ[s].n} », sujet « ${topic} ». Niveau progressif, du plus facile au plus difficile. Réponds uniquement avec un tableau JSON de 5 objets {"q": string, "c": [4 strings], "a": index 0-3 de la bonne réponse, "e": explication courte en une phrase}. Exemple : [{"q":"...","c":["...","...","...","..."],"a":2,"e":"..."}]`, { modelTier: "quick", cache: false });
+      const r = await sample.json(`Crée un quiz de 5 questions à choix multiple en français pour un élève (classe : ${level}, France), matière « ${SUBJ[s].n} », sujet « ${topic} ». ${lesson ? `Voici le cours de l'élève (texte lu sur ses photos, il peut y avoir des fautes de lecture) : « ${lesson} ». Pose UNIQUEMENT des questions dont la réponse se trouve dans ce cours : aucune notion, aucun mot ni exemple qui n'y figure pas.` : `Reste sur les notions de base de ce chapitre, telles qu'on les voit en classe à ce niveau : pas de notion hors programme, pas de question piège ni de cas particulier.`} Niveau progressif, du plus facile au plus difficile. Réponds uniquement avec un tableau JSON de 5 objets {"q": string, "c": [4 strings], "a": index 0-3 de la bonne réponse, "e": explication courte en une phrase}. Exemple : [{"q":"...","c":["...","...","...","..."],"a":2,"e":"..."}]`, { modelTier: "quick", cache: false });
       if (Array.isArray(r)) qs = r.filter(x => x && typeof x.q === "string" && Array.isArray(x.c) && x.c.length === 4 && Number.isInteger(x.a) && x.a >= 0 && x.a < 4).slice(0, 5);
       if (!qs?.length) qs = null;
     } catch (e) { if (e.code === "not_granted" || e.code === "sampling_disabled") sample = null; }
@@ -1948,7 +2020,7 @@ async function runAI(s, topic, level, fallback, title, replayId) {
   runMCQ(title, qs, replayId);
 }
 function startQuizSetup() {
-  showStage("st-quiz"); $("#quiz-title").textContent = "Quiz IA"; $("#quiz-setup").hidden = false; $("#quiz-hud").hidden = true; $("#quiz-again").hidden = true;
+  showStage("st-quiz"); QL = null; $("#quiz-lesson").hidden = true; $("#quiz-title").textContent = "Quiz IA"; $("#quiz-setup").hidden = false; $("#quiz-hud").hidden = true; $("#quiz-again").hidden = true;
   $("#quiz-q").textContent = ""; $("#quiz-choices").innerHTML = ""; $("#quiz-next").hidden = true;
   $("#quiz-explain").textContent = sample ? "Choisis une matière et un chapitre." : "L'IA n'est pas disponible ici : ouvre Envol dans Claude pour créer des quiz.";
 }
