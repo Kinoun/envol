@@ -1106,7 +1106,7 @@ function mountEcg(el, key, { h = 250, mini = false } = {}) {
   if (!mini) s += `<line class="ecross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><rect class="ehit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
   s += `</svg>`;
   const delta = prev - pts[0].v;
-  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}" style="display:block">${s}${mini ? "" : `<div class="ecg-read"><span class="heart" aria-hidden="true">♥</span> ${fmtN(prev)}<small>/20</small><em style="color:${delta >= 0 ? "#39FF9C" : "#FF6B8A"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
+  el.innerHTML = `<div class="ecg${mini ? " mini" : ""}" style="display:block;background:radial-gradient(120% 120% at 50% 0%,#0B2219,#050E0B);border-radius:${mini ? 12 : 16}px">${s}${mini ? "" : `<div class="ecg-read"><span class="heart" aria-hidden="true">♥</span> ${fmtN(prev)}<small>/20</small><em style="color:${delta >= 0 ? "#39FF9C" : "#FF6B8A"}">${delta >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(delta))}</em></div><div class="ecg-tip" hidden></div>`}</div>`;
   const path = $(".eln", el);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && path.getTotalLength) {
     const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L;
