@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Envol : la vie scolaire nouvelle génération, avec passerelle Pronote.",
   "dependencies": {
-    "@blockshub/pawnote-lts": "1.6.4"
+    "@blockshub/pawnote-lts": "1.6.4",
+    "@anthropic-ai/sdk": "1.8.0"
   },
   "engines": {
     "node": "22.x"

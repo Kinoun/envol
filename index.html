@@ -780,7 +780,7 @@ const fmtShort = d => d.toLocaleDateString("fr-FR", { day: "numeric", month: "sh
 const hh = h => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
 /* ---------- XP ---------- */
-let xp = store.get("xp", 140);
+let xp = store.get("xp", 0);
 const lvlOf = x => Math.floor(x / 200) + 1;
 function renderXP() {
   const l = lvlOf(xp), into = xp % 200;
@@ -837,6 +837,13 @@ const f1 = n => n.toFixed(2).replace(".", ",").replace(/,?0+$/, m => m.startsWit
 const fmtN = n => n == null || !Number.isFinite(n) ? "–" : (Math.round(n * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 /* ---------- Home ---------- */
+// Real streak: consecutive days on which Envol was opened
+const STREAK = (() => {
+  const d = new Date(), key = x => x.toISOString().slice(0, 10), today = key(d); d.setDate(d.getDate() - 1);
+  const s = store.get("streak.v2", { last: null, n: 0 });
+  if (s.last !== today) { s.n = s.last === key(d) ? s.n + 1 : 1; s.last = today; store.set("streak.v2", s); }
+  return s.n;
+})();
 const prof = () => store.get("profile", null) || { name: "Léa", classe: "4e B" };
 let NEWS = [
   ["Collecte solidaire", "Jusqu'au 5 décembre, dépose des conserves et produits d'hygiène au CDI pour la banque alimentaire."],
@@ -914,7 +921,7 @@ function renderHome() {
   $("#home-lesson").style.cssText = "display:grid;gap:8px";
   const lastMsg = allThreads()[0];
   $("#know-msg").textContent = lastMsg ? `${CONTACTS[lastMsg.w].n} : ${lastMsg.s}` : "";
-  $("#streak").textContent = store.get("streak", 5);
+  $("#streak").textContent = STREAK;
 }
 function renderPoll() {
   const v = store.get("poll", null);
@@ -937,7 +944,13 @@ const MONTHS = ["sept.", "oct.", "nov.", "déc.", "janv.", "févr.", "mars", "av
 const MONTHS_L = ["septembre", "octobre", "novembre", "décembre", "janvier", "février", "mars", "avril", "mai", "juin"];
 const curM = (() => { const m = now.getMonth(); return m >= 8 ? m - 8 : m <= 5 ? m + 4 : 9; })();
 const WIG = [0, .35, -.15, .3, -.2, .25, 0, .2, -.15, 0];
-let REAL_GRADES_ALL = null; // every grade of the year, when connected: [subjKey, value/20, coef, Date]
+let REAL_GRADES_ALL = null;
+// General average shown everywhere: Pronote's own when it publishes it, else the mean of Pronote's subject averages
+function genAvg() {
+  if (REAL_OVERALL != null) return REAL_OVERALL;
+  const av = subjectAverages();
+  return av.length ? av.reduce((a, x) => a + x.avg, 0) / av.length : null;
+} // every grade of the year, when connected: [subjKey, value/20, coef, Date]
 function realSeries(key) {
   const vals = [];
   for (let i = 0; i <= curM; i++) {
@@ -954,7 +967,7 @@ function realSeries(key) {
   return vals.map(v => (last = v ?? last));
 }
 function yearSeries(key) {
-  if (REAL_GRADES_ALL) { const r = realSeries(key); if (key === "gen" && REAL_OVERALL != null) r[r.length - 1] = REAL_OVERALL; return r; }
+  if (REAL_GRADES_ALL) { const r = realSeries(key); if (key === "gen") r[r.length - 1] = genAvg(); else { const a = (REAL_AVG || []).find(x => x.s === key); if (a) r[r.length - 1] = a.avg; } return r; }
   const av = subjectAverages();
   let final, slope, seed;
   if (key === "gen") { final = av.reduce((a, x) => a + x.avg, 0) / av.length; slope = .65; seed = 0; }
@@ -1172,6 +1185,7 @@ $("#chat-reset").onclick = () => { ctl?.abort(); resetChat(); };
 const ERR = {
   not_granted: "Le coach a besoin de ton accord pour utiliser Claude. Recharge la page et accepte pour discuter.",
   rate_limited: "Beaucoup de questions d'un coup ! Patiente une minute puis réessaie.",
+  not_configured: "L'IA n'est pas encore activée sur ce site (clé API à ajouter dans Vercel).",
   refused: "Je ne peux pas répondre à ça. Essaie de reformuler ta question autour de tes cours.",
   session_expired: "Ta session a expiré : reconnecte-toi à Claude.",
   sampling_disabled: "Le coach IA n'est pas disponible pour ce compte."
@@ -2110,7 +2124,8 @@ function applyRealUnsafe(data, syncedAt) {
   $("#vs-abs").textContent = data.absences ?? 0; $("#vs-del").textContent = data.delays ?? 0;
   $("#vs-third").innerHTML = `<b class="num">${data.punishments ?? 0}</b><small>punition${(data.punishments ?? 0) > 1 ? "s" : ""}</small>`;
   $("#vs-note").textContent = data.punishments ? "Détails dans Pronote, rubrique Vie scolaire." : "Pas de punition sur cette période. Continue comme ça !";
-  $$("[data-view=vie] .sample-tag").forEach(el => el.textContent = "Pronote (casier : exemple)");
+  $$("[data-view=vie] .sample-tag").forEach(el => el.textContent = "Pronote");
+  $("#home-docs").closest(".card").hidden = true;
   $$("[data-view=messages] .sample-tag").forEach(el => el.textContent = REAL_THREADS ? "Pronote" : "Données d'exemple");
   // Profile
   const p = store.get("profile", null);
@@ -2126,15 +2141,34 @@ $("#tt-prev").onclick = () => { TT_OFF--; renderTT(); };
 $("#tt-next").onclick = () => { TT_OFF++; renderTT(); };
 $("#tt-today").onclick = () => { TT_OFF = 0; renderTT(); };
 
+/* ---------- AI on the hosted site: same interface as the artifact's sample(), served by /api/ai ---------- */
+async function serverSample(input, opts = {}) {
+  let r;
+  try { r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input, kind: opts._kind || "chat" }), signal: opts.signal }); }
+  catch (e) { throw { code: e?.name === "AbortError" ? "cancelled" : "upstream_error", message: "network" }; }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw { code: d.code || "upstream_error", message: d.error || "" };
+  opts.onText?.({ text: d.text, delta: d.text });
+  return { text: d.text, truncated: !!d.truncated };
+}
+serverSample.json = async (input, opts = {}) => {
+  const { text } = await serverSample(input, { ...opts, _kind: "json" });
+  const tries = [text, (text.match(/```(?:json)?\s*([\s\S]*?)```/) || [])[1], text.slice(Math.min(...["[", "{"].map(c => text.indexOf(c)).filter(i => i >= 0)), Math.max(text.lastIndexOf("]"), text.lastIndexOf("}")) + 1)];
+  for (const t of tries) { if (!t) continue; try { return JSON.parse(t); } catch {} }
+  throw { code: "invalid_json", message: "", text };
+};
+serverSample.limits = async () => ({ maxPromptBytes: 60000 });
+
 /* ---------- Boot ---------- */
 renderXP(); renderTT(); renderNotes(); renderHW(); applyProfile(); route();
 if (!store.get("profile", null)) showOnboarding();
 else if (store.get("pronote", null)) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); if (store.get("pronote", {}).expired) showExpired(); else pronoteSync(); }
 (async () => {
   try { sample = await window.claude?.use?.("sample") ?? null; } catch { sample = null; }
+  if (!sample) { try { const r = await fetch("/api/ai"); if (r.ok && (await r.json()).configured) sample = serverSample; } catch {} }
   sampleReady = true;
   if (openThread && openThread !== "new") renderThreadView();
-  if (!sample) bubble("note", "Le coach IA n'est pas disponible dans cette vue. Ouvre Envol dans Claude pour discuter avec lui.");
+  if (!sample) bubble("note", "Le coach IA n'est pas encore activé sur ce site : il faut ajouter la clé API Anthropic dans Vercel.");
 })();
 })();
 </script>
