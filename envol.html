@@ -20,6 +20,12 @@
   --sun: #FFE14A;         /* highlighter */
   --sun-soft: #FFF6C4;
   --ai-ink: #1B2340;
+  --ai: #7C5CFF;          /* AI coach: violet → pink */
+  --ai-grad: linear-gradient(135deg, #6D5BFF 0%, #A24BF2 55%, #F0559C 100%);
+  --ai-soft: #F2EDFF;
+  --ai-line: #D9CCFF;
+  --hl: #8DEBCB;          /* average highlight (turquoise) */
+  --hl-ink: #0B5C47;
   --warn: #B4540A;
   --danger: #D52A43;      /* margin red */
   --danger-soft: #FCE3E7;
@@ -36,12 +42,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0E1227; --surface: #161B35; --surface-2: #1F2546; --fg: #EDEFFA; --muted: #9AA1C4; --line: #2A3157;
   --accent: #91A6FF; --accent-ink: #0E1227; --accent-soft: #222B5A; --green: #4ED49B; --green-soft: #143628;
-  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
+  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
   --paper: #141933; --rule: #1E2548; --rule-strong: #2B356A; --margin: #8E3C4C; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0E1227; --surface: #161B35; --surface-2: #1F2546; --fg: #EDEFFA; --muted: #9AA1C4; --line: #2A3157;
   --accent: #91A6FF; --accent-ink: #0E1227; --accent-soft: #222B5A; --green: #4ED49B; --green-soft: #143628;
-  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
+  --sun: #F3DE4A; --sun-soft: #353116; --ai-ink: #14183A; --ai: #B49CFF; --ai-soft: #251C4A; --ai-line: #42307E; --hl: #17735B; --hl-ink: #8DEBCB; --warn: #F5A524; --danger: #FF6F83; --danger-soft: #3C1A26;
   --paper: #141933; --rule: #1E2548; --rule-strong: #2B356A; --margin: #8E3C4C; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -211,7 +217,7 @@ button.subj:hover { background: var(--surface-2); }
 
 /* Home */
 .hero { --m: 64px; position: relative; border: 1px solid var(--line); border-radius: 4px 20px 20px 4px; background-color: var(--paper);
-  background-image: linear-gradient(90deg, transparent calc(var(--m) - 14px), var(--margin) calc(var(--m) - 14px), var(--margin) calc(var(--m) - 12px), transparent calc(var(--m) - 12px)),
+  background-image: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ai) 16%, transparent), transparent 60%), radial-gradient(80% 70% at 0% 100%, color-mix(in srgb, var(--hl) 22%, transparent), transparent 60%), linear-gradient(90deg, transparent calc(var(--m) - 14px), var(--margin) calc(var(--m) - 14px), var(--margin) calc(var(--m) - 12px), transparent calc(var(--m) - 12px)),
     repeating-linear-gradient(180deg, transparent 0 31px, var(--rule-strong) 31px 32px),
     repeating-linear-gradient(180deg, transparent 0 7px, var(--rule) 7px 8px);
   padding: 32px 28px 30px var(--m); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 16px 32px; align-items: end; }
@@ -219,7 +225,7 @@ button.subj:hover { background: var(--surface-2); }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 64px; }
 .hero .sum { max-width: 52ch; font-size: 1.05rem; line-height: 32px; }
 .hero-avg { display: grid; justify-items: end; text-align: right; }
-.avg-mark { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.6rem, 6vw, 3.6rem); line-height: 1; color: var(--fg); text-decoration: none; padding: 0 8px; background: linear-gradient(176deg, transparent 50%, var(--sun) 50%, var(--sun) 92%, transparent 92%); }
+.avg-mark { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.6rem, 6vw, 3.6rem); line-height: 1; color: var(--fg); text-decoration: none; padding: 0 8px; background: linear-gradient(176deg, transparent 48%, var(--hl) 48%, var(--hl) 94%, transparent 94%); border-radius: 4px; }
 .avg-mark small { font-size: .38em; color: var(--muted); }
 .note-hand { font-family: var(--font-hand); font-weight: 700; font-size: 1.7rem; line-height: 1.1; transform: rotate(-4deg); margin: 4px 6px 6px 0; }
 .hero-meta { display: flex; gap: 14px; flex-wrap: wrap; justify-content: flex-end; color: var(--muted); font-size: .9rem; line-height: 32px; }
@@ -229,13 +235,13 @@ button.subj:hover { background: var(--surface-2); }
 .dcard small { color: var(--muted); font-size: .78rem; }
 .dcard.now { box-shadow: 0 0 0 2px var(--accent); }
 .dcard.cancel b { text-decoration: line-through; color: var(--muted); }
-.aibar { background: var(--sun-soft); border: 2px solid var(--sun); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; }
+.aibar { background: var(--ai-soft); border: 2px solid var(--ai-line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; }
 .aibar-top { display: flex; align-items: center; gap: 14px; }
-.ai-ico { width: 48px; height: 48px; border-radius: 50%; background: var(--sun); color: var(--ai-ink); display: grid; place-items: center; flex: none; }
+.ai-ico { width: 48px; height: 48px; border-radius: 50%; background: var(--ai-grad); color: #fff; display: grid; place-items: center; flex: none; }
 .aibar form { display: flex; gap: 8px; }
 .aibar input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 13px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--surface); color: var(--fg); }
 .aibar input:focus { border-color: var(--fg); outline: none; }
-.btn.green { background: var(--sun); color: var(--ai-ink); box-shadow: inset 0 -3px 0 rgba(27,35,64,.18); }
+.btn.green { background: var(--ai-grad); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(124,92,255,.3); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chips button { border: 0; background: var(--surface); padding: 7px 12px; border-radius: 99px; font-size: .82rem; font-weight: 700; }
 .chips button:hover { color: var(--accent); }
@@ -263,8 +269,8 @@ button.subj:hover { background: var(--surface-2); }
 .vs-grid div { background: var(--surface-2); border-radius: 12px; padding: 10px 6px; text-align: center; }
 .vs-grid b { display: block; font-family: var(--font-display); font-size: 1.5rem; }
 .vs-grid small { color: var(--muted); font-size: .72rem; }
-.nav .ai-pill { margin-left: auto; font-size: .7rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--sun); color: var(--ai-ink); }
-.fab { position: fixed; right: max(20px, calc(env(safe-area-inset-right, 0px) + 20px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 25; background: var(--sun); color: var(--ai-ink); border: 2px solid var(--ai-ink); border-radius: 99px; padding: 12px 20px 12px 14px; font-weight: 800; display: flex; gap: 8px; align-items: center; text-decoration: none; box-shadow: 0 10px 28px rgba(0,0,0,.2); }
+.nav .ai-pill { margin-left: auto; font-size: .7rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--ai-grad); color: #fff; }
+.fab { position: fixed; right: max(20px, calc(env(safe-area-inset-right, 0px) + 20px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 25; background: var(--ai-grad); color: #fff; border: 0; border-radius: 99px; padding: 12px 20px 12px 14px; font-weight: 800; display: flex; gap: 8px; align-items: center; text-decoration: none; box-shadow: 0 10px 28px rgba(124,92,255,.4); }
 .fab svg { width: 22px; height: 22px; }
 .fab:hover { filter: brightness(1.06); }
 
@@ -388,10 +394,15 @@ button.subj:hover { background: var(--surface-2); }
 /* Home: two columns under the coach, homework first */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .tile { display: grid; gap: 2px; align-content: start; min-height: 92px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; min-width: 0; transition: background-color .2s, border-color .2s; }
-.tile:hover { background: var(--surface-2); border-color: var(--rule-strong); }
 .tile svg { width: 22px; height: 22px; color: var(--accent); margin-bottom: 6px; }
-.tile.ai { background: var(--sun-soft); border-color: var(--sun); }
-.tile.ai svg { color: var(--ai-ink); }
+.tile { --t: var(--accent); background: color-mix(in srgb, var(--t) 13%, var(--surface)); border-color: color-mix(in srgb, var(--t) 30%, var(--surface)); }
+.tile:hover { background: color-mix(in srgb, var(--t) 22%, var(--surface)); border-color: var(--t); transform: translateY(-2px); }
+.tile { transition: transform .15s, background-color .2s, border-color .2s; }
+.tile .emo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem; background: color-mix(in srgb, var(--t) 24%, var(--surface)); margin-bottom: 6px; }
+.tile.ai { background: var(--ai-grad); border-color: transparent; color: #fff; }
+.tile.ai small { color: rgba(255,255,255,.85); }
+.tile.ai .emo { background: rgba(255,255,255,.22); }
+@media (prefers-reduced-motion: reduce) { .tile:hover { transform: none; } }
 @media (max-width: 640px) { .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 128px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; } .tile { min-height: 82px; scroll-snap-align: start; } }
 .tile small { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -469,13 +480,13 @@ button.subj:hover { background: var(--surface-2); }
       <!-- ACCUEIL -->
       <section data-view="accueil" class="wrap" style="gap:18px">
         <nav class="tiles" aria-label="Accès rapide">
-          <a class="tile" href="#vie"><svg aria-hidden="true"><use href="#i-food"/></svg><b>Cantine</b><small id="t-menu"></small></a>
-          <a class="tile" href="#vie"><svg aria-hidden="true"><use href="#i-school"/></svg><b>Actualités</b><small id="t-news"></small></a>
-          <a class="tile" href="#vie"><svg aria-hidden="true"><use href="#i-check"/></svg><b>Absences</b><small id="t-abs"></small></a>
-          <a class="tile" href="#messages"><svg aria-hidden="true"><use href="#i-msg"/></svg><b>Messagerie</b><small id="home-unread"></small></a>
-          <a class="tile" href="#vie"><svg aria-hidden="true"><use href="#i-cal"/></svg><b>Agenda</b><small id="t-event"></small></a>
-          <a class="tile ai" href="#coach"><svg aria-hidden="true"><use href="#i-ai"/></svg><b>Coach IA</b><small>Aide aux devoirs</small></a>
-          <a class="tile" href="#jeux"><svg aria-hidden="true"><use href="#i-game"/></svg><b>Jeux</b><small>Réviser en jouant</small></a>
+          <a class="tile" href="#vie" style="--t:#FF8A3D"><span class="emo" aria-hidden="true">🍽️</span><b>Cantine</b><small id="t-menu"></small></a>
+          <a class="tile" href="#vie" style="--t:#3D9BFF"><span class="emo" aria-hidden="true">📰</span><b>Actualités</b><small id="t-news"></small></a>
+          <a class="tile" href="#vie" style="--t:#22B07D"><span class="emo" aria-hidden="true">🙋</span><b>Absences</b><small id="t-abs"></small></a>
+          <a class="tile" href="#messages" style="--t:#F0559C"><span class="emo" aria-hidden="true">💬</span><b>Messagerie</b><small id="home-unread"></small></a>
+          <a class="tile" href="#vie" style="--t:#8B6CFF"><span class="emo" aria-hidden="true">📅</span><b>Agenda</b><small id="t-event"></small></a>
+          <a class="tile ai" href="#coach"><span class="emo" aria-hidden="true">✨</span><b>Coach IA</b><small>Aide aux devoirs</small></a>
+          <a class="tile" href="#jeux" style="--t:#14B8C4"><span class="emo" aria-hidden="true">🎮</span><b>Jeux</b><small>Réviser en jouant</small></a>
         </nav>
 
         <div class="hero">
@@ -485,10 +496,10 @@ button.subj:hover { background: var(--surface-2); }
             <p class="sum" id="h-sub"></p>
           </div>
           <div class="hero-avg">
-            <span class="label">Moyenne générale</span>
+            <span class="label">🏆 Moyenne générale</span>
             <a class="avg-mark num" href="#notes"><span id="hs-avg"></span><small>/20</small></a>
             <span class="note-hand" id="hs-delta"></span>
-            <p class="hero-meta"><span>Série : <b class="num" id="streak">5</b> jours</span><span>Niveau <b class="num lvl">1</b> (<span class="num xptxt"></span>)</span></p>
+            <p class="hero-meta"><span>🔥 Série : <b class="num" id="streak">5</b> jours</span><span>Niveau <b class="num lvl">1</b> (<span class="num xptxt"></span>)</span></p>
           </div>
         </div>
 
@@ -499,16 +510,16 @@ button.subj:hover { background: var(--surface-2); }
 
         <div class="home-cards">
           <div class="card">
-            <div class="wtitle"><h2>Emploi du temps</h2><a class="btn small ghost" href="#edt">La semaine</a></div>
+            <div class="wtitle"><h2>🗓️ Emploi du temps</h2><a class="btn small ghost" href="#edt">La semaine</a></div>
             <p class="tip" id="home-next-day"></p>
             <div class="grid" style="gap:6px" id="home-next"></div>
           </div>
           <div class="card">
-            <div class="wtitle"><h2>Devoirs</h2><a class="btn small ghost" href="#devoirs">Tous</a></div>
+            <div class="wtitle"><h2>📝 Devoirs</h2><a class="btn small ghost" href="#devoirs">Tous</a></div>
             <div class="daygroup" id="home-hw"></div>
           </div>
           <div class="card">
-            <div class="wtitle"><h2>Notes</h2><a class="btn small ghost" href="#notes">Toutes</a></div>
+            <div class="wtitle"><h2>📊 Notes</h2><a class="btn small ghost" href="#notes">Toutes</a></div>
             <div class="grid" style="gap:6px" id="home-grades"></div>
           </div>
         </div>
@@ -516,7 +527,7 @@ button.subj:hover { background: var(--surface-2); }
         <div class="aibar">
           <div class="aibar-top">
             <span class="ai-ico"><svg width="24" height="24" aria-hidden="true"><use href="#i-ai"/></svg></span>
-            <div style="min-width:0;flex:1"><h2>Bloqué·e sur un exercice ? Demande au coach IA</h2><p class="tip" style="color:var(--fg);opacity:.8">Il t'explique étape par étape, sans faire le travail à ta place.</p></div>
+            <div style="min-width:0;flex:1"><h2>🤔 Bloqué·e sur un exercice ? Demande au coach IA</h2><p class="tip" style="color:var(--fg);opacity:.8">Il t'explique étape par étape, sans faire le travail à ta place.</p></div>
           </div>
           <form id="home-ai">
             <label for="home-ai-in" class="sr-only">Question pour le coach IA</label>
@@ -903,7 +914,7 @@ const HOME_CHIPS = ["Explique-moi Pythagore simplement", "Fais-moi réviser les 
 
 function renderHome() {
   const p = prof(), h = now.getHours();
-  $("#h-title").textContent = `${h < 18 ? "Bonjour" : "Bonsoir"} ${p.name} !`;
+  $("#h-title").textContent = `${h < 18 ? "Bonjour" : "Bonsoir"} ${p.name} ! ${h < 18 ? "👋" : "🌙"}`;
   $("#h-date").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + ", " + p.classe;
   const todo = HW.filter(x => !hwDone()[x[0]]).length;
   const today = LESSONS.filter(l => l[0] === todayIdx && l[5] !== "annule");
@@ -918,9 +929,9 @@ function renderHome() {
   const gs = yearSeries("gen");
   $("#hs-avg").textContent = fmtN(gs.at(-1));
   const delta = gs.at(-1) - gs[0];
-  $("#hs-delta").textContent = curM ? (delta >= 0 ? `+${fmtN(delta)} depuis septembre, bravo !` : `−${fmtN(-delta)} depuis septembre, on s'accroche !`) : "Bonne rentrée !";
+  $("#hs-delta").textContent = curM ? (delta >= 0 ? `+${fmtN(delta)} depuis septembre, bravo ! 🎉` : `−${fmtN(-delta)} depuis septembre, on s'accroche ! 💪`) : "Bonne rentrée !";
   $("#hs-delta").style.color = delta >= 0 ? "var(--green)" : "var(--danger)";
-  $("#next-title").textContent = dow > 4 ? `Lundi ${dayDate(0).getDate()}` : "Ta journée";
+  $("#next-title").textContent = dow > 4 ? `☀️ Lundi ${dayDate(0).getDate()}` : "☀️ Ta journée";
   const nowH = h + now.getMinutes() / 60;
   $("#daystrip").innerHTML = LESSONS.filter(l => l[0] === todayIdx).map(([d, s, e, sub, room, flag]) => {
     const S = SUBJ[sub], isNow = dow <= 4 && nowH >= s && nowH < e;
@@ -1780,7 +1791,7 @@ function renderOb() {
   if (st === "welcome") h = `<div class="onb-hero"><svg><use href="#logo"/></svg></div><h1>Bienvenue sur Envol</h1>
     <p>Ton Pronote, en plus simple et plus sympa. Notes, devoirs, emploi du temps, messages : tout est là.</p>
     <div class="grid" style="gap:12px">
-      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--sun-soft);color:var(--ai-ink)"><svg width="22" height="22"><use href="#i-ai"/></svg></span><div><b>Un coach IA pour tes devoirs</b><p class="tip">Il t'explique et te guide, étape par étape.</p></div></div>
+      <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--ai-grad);color:#fff"><svg width="22" height="22"><use href="#i-ai"/></svg></span><div><b>Un coach IA pour tes devoirs</b><p class="tip">Il t'explique et te guide, étape par étape.</p></div></div>
       <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--accent-soft);color:var(--accent)"><svg width="22" height="22"><use href="#i-grade"/></svg></span><div><b>Ta moyenne en graphique</b><p class="tip">Vois ta progression de septembre à juin.</p></div></div>
       <div class="feat"><span class="wi" style="width:44px;height:44px;background:var(--green-soft);color:var(--green)"><svg width="22" height="22"><use href="#i-game"/></svg></span><div><b>Des jeux pour réviser</b><p class="tip">Gagne de l'XP et monte de niveau.</p></div></div>
     </div>${nav(true, "Commencer")}`;
