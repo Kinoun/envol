@@ -261,7 +261,7 @@ export default async function handler(req, res) {
 
     const session = pronote.createSessionHandle(fetcher);
     let refresh;
-    if (action === "login") {
+    if (action === "login" || (action === "send" && password && !token)) {
       if (!password || typeof password !== "string") return json(res, 400, { error: "Mot de passe manquant." });
       refresh = await pronote.loginCredentials(session, { url: base, kind: accountKind, username, password, deviceUUID });
     } else if (action === "sync" || action === "send") {
