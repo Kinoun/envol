@@ -99,6 +99,7 @@ async function collect(session, child = 0) {
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
+  const timetable = async () => {
   // Timetable: week by week (last week to 3 weeks ahead), every kind of slot, canceled ones included.
   {
     const seen = new Set();
@@ -124,6 +125,9 @@ async function collect(session, child = 0) {
     out.lessons.sort((a, b) => (a.start < b.start ? -1 : 1));
   }
 
+  };
+  // Parents: Pronote may refuse the timetable (and then closes the session), so it comes last for them
+  if (out.account.kind !== "parent") await timetable();
   // Homework: from last week to 4 weeks ahead.
   {
     const list = await step(out, "devoirs", () => pronote.assignmentsFromIntervals(session, addDays(monday, -7), addDays(monday, 35)));
@@ -190,6 +194,7 @@ async function collect(session, child = 0) {
       out.menu = { date: iso(menu.date), entry: names(menu.lunch.entry), main: names(menu.lunch.main), side: names(menu.lunch.side), cheese: names(menu.lunch.fromage), dessert: names(menu.lunch.dessert) };
     }
   }
+  if (out.account.kind === "parent") await timetable();
   return out;
 }
 
