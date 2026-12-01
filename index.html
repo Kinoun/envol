@@ -1546,7 +1546,9 @@ function listen(autoSend) {
   const box = $("#chat-in");
   let start = box.value ? box.value.replace(/\s*$/, " ") : "";
   recOn = true; recAuto = autoSend; micState(true);
+  let quick = 0;
   const run = () => {
+    const t0 = Date.now();
     const r = rec = new SR(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = true;
     r.onresult = e => {
       if (!recOn) return;
@@ -1556,7 +1558,8 @@ function listen(autoSend) {
     r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { recOn = false; toast("Autorise le micro pour parler au coach."); voiceOff(); } };
     r.onend = () => {
       start = box.value ? box.value.replace(/\s*$/, " ") : "";
-      if (recOn) { try { run(); return; } catch {} } // the browser stopped after a silence: listen again
+      quick = Date.now() - t0 < 1000 ? quick + 1 : 0;
+      if (recOn && quick < 5) { try { run(); return; } catch {} } // the browser stopped after a silence: listen again
       rec = null; recOn = false; micState(false);
       if (recAuto && box.value.trim()) send();
     };
