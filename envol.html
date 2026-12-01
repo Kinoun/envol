@@ -1521,29 +1521,39 @@ async function send() {
   }
 }
 
-/* ---------- Voice: dictation (speech to text), spoken answers, voice conversation ---------- */
+/* ---------- Voice: dictation (speech to text), spoken answers, voice conversation ----------
+   Manual: the mic listens until the student presses it again (pauses and silences do not stop it) */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, voiceMode = false;
-function stopListening() { try { rec?.stop(); } catch {} }
+let rec = null, recOn = false, recAuto = false, voiceMode = false;
+function micState(on) {
+  const m = $("#chat-mic"); m.setAttribute("aria-pressed", String(on));
+  m.title = on ? (recAuto ? "Appuie quand tu as fini : ta question part au coach" : "Appuie pour arrêter la dictée") : "Dicter ta question";
+}
+function stopListening() { recOn = false; try { rec?.stop(); } catch {} }
 function listen(autoSend) {
   if (!SR) { toast("La dictée n'est pas disponible sur ce navigateur. Essaie Chrome, Edge ou Safari."); voiceOff(); return; }
-  if (rec) { stopListening(); return; }
-  window.speechSynthesis?.cancel();
-  const box = $("#chat-in"), start = box.value ? box.value.replace(/\s*$/, " ") : "";
-  rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = false;
-  let finalText = "";
-  rec.onresult = e => {
-    let interim = ""; finalText = "";
-    for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
-    box.value = start + finalText + interim;
+  if (recOn) { stopListening(); return; } // second press: stop (and send in voice mode)
+  speechSynthesis?.cancel();
+  const box = $("#chat-in");
+  let start = box.value ? box.value.replace(/\s*$/, " ") : "";
+  recOn = true; recAuto = autoSend; micState(true);
+  const run = () => {
+    const r = rec = new SR(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = true;
+    r.onresult = e => {
+      if (!recOn) return;
+      let t = ""; for (const x of e.results) t += x[0].transcript;
+      box.value = start + t;
+    };
+    r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { recOn = false; toast("Autorise le micro pour parler au coach."); voiceOff(); } };
+    r.onend = () => {
+      start = box.value ? box.value.replace(/\s*$/, " ") : "";
+      if (recOn) { try { run(); return; } catch {} } // the browser stopped after a silence: listen again
+      rec = null; recOn = false; micState(false);
+      if (recAuto && box.value.trim()) send();
+    };
+    r.start();
   };
-  rec.onerror = e => { if (e.error === "not-allowed") { toast("Autorise le micro pour parler au coach."); voiceOff(); } };
-  rec.onend = () => {
-    rec = null; $("#chat-mic").setAttribute("aria-pressed", "false");
-    if (autoSend && finalText.trim()) send();
-  };
-  $("#chat-mic").setAttribute("aria-pressed", "true");
-  try { rec.start(); } catch { rec = null; $("#chat-mic").setAttribute("aria-pressed", "false"); }
+  try { run(); } catch { rec = null; recOn = false; micState(false); }
 }
 function speak(text, then) {
   if (!window.speechSynthesis) { then?.(); return; }
@@ -1556,15 +1566,19 @@ function speak(text, then) {
   u.onend = () => then?.();
   speechSynthesis.speak(u);
 }
-function voiceOff() { voiceMode = false; $("#chat-voice").setAttribute("aria-pressed", "false"); window.speechSynthesis?.cancel(); stopListening(); }
-$("#chat-mic").onclick = () => listen(voiceMode);
+function voiceOff() { voiceMode = false; recAuto = false; $("#chat-voice").setAttribute("aria-pressed", "false"); speechSynthesis?.cancel(); stopListening(); }
+$("#chat-mic").onclick = () => {
+  if (!recOn) toast(voiceMode ? "Parle, puis appuie sur 🎤 quand tu as fini" : "Je t'écoute : appuie sur 🎤 quand tu as fini");
+  listen(voiceMode);
+};
 $("#chat-voice").onclick = () => {
   if (voiceMode) { voiceOff(); toast("Mode vocal coupé"); return; }
   if (!SR) { toast("Le mode vocal n'est pas disponible sur ce navigateur. Essaie Chrome, Edge ou Safari."); return; }
   voiceMode = true; $("#chat-voice").setAttribute("aria-pressed", "true");
-  toast("Mode vocal : parle, le coach te répond à voix haute 🗣️"); listen(true);
+  if (recOn) { recAuto = true; micState(true); } else listen(true);
+  toast("Mode vocal : parle, puis appuie sur 🎤 quand tu as fini. Le coach te répond à voix haute 🗣️");
 };
-$("#composer").addEventListener("submit", e => { e.preventDefault(); send(); });
+$("#composer").addEventListener("submit", e => { e.preventDefault(); if (recOn) { recAuto = false; stopListening(); } send(); });
 $("#chat-in").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
 $("#chat-stop").onclick = () => ctl?.abort();
 
@@ -2085,7 +2099,7 @@ const REGIONS = ["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne"
 const ENTS = [["ENT Auvergne-Rhône-Alpes", "Auvergne-Rhône-Alpes"], ["ECLAT-BFC", "Bourgogne-Franche-Comté"], ["Toutatice", "Bretagne"], ["NetO'Centre", "Centre-Val de Loire"], ["Mon Bureau Numérique", "Grand Est"], ["ENT Hauts-de-France", "Hauts-de-France"], ["ENT 77", "Ile-de-France"], ["Monlycée.net", "Ile-de-France"], ["PCN, Paris Classe Numérique", "Ile-de-France"], ["L'Educ de Normandie", "Normandie"], ["Lycée connecté", "Nouvelle-Aquitaine"], ["ENT Occitanie", "Occitanie"], ["e-lyco", "Pays de la Loire"], ["Agora 06", "Provence-Alpes-Côte d'Azur"], ["ÉduConnect", "Toutes les régions"], ["Skolengo", "Toutes les régions"]]
   .sort((a, b) => (a[1] === "Toutes les régions") - (b[1] === "Toutes les régions") || byFr(a[1], b[1]) || byFr(a[0], b[0]));
 const METHODS = {
-  ent: ["⌂", "Avec mon ENT", "Le site de ta région ou de ton département (connexion par QR code)"],
+  ent: ["⌂", "Avec mon ENT", "Le site de ta région ou de ton département : un clic sur un favori, sans QR code"],
   pronote: ["P", "Avec mes identifiants Pronote", "Ceux donnés par ton établissement"],
   qr: ["▦", "Avec le QR code Pronote", "Marche partout, même si tu passes par un ENT"]
 };
@@ -2211,8 +2225,26 @@ function renderOb() {
         <div class="onb-nav"><button class="btn ghost" type="button" data-ob="back">Retour</button><button class="btn" type="submit" id="pn-go">Se connecter</button></div>
       </form>
       <button class="btn ghost small" type="button" data-ob="next" style="justify-self:center">Continuer sans me connecter (démo)</button>`;
+    } else if (ob.method === "ent") {
+      // Kept while the student goes to Pronote: Envol comes back to this step with the connection
+      store.set("ob.pending", { ...ob, found: null, offline: false });
+      const via = ob.ent && ob.ent !== "Autre ENT" ? esc(ob.ent) : "ton ENT", touch = matchMedia("(pointer: coarse)").matches;
+      h = `${dots}<h1>Connexion par ${via}, sans QR code</h1>
+      <p>Tu te connectes à Pronote comme d'habitude, puis tu ouvres le favori « Envol » : c'est tout. Envol ne voit jamais ton mot de passe, et tu restes connecté ensuite.</p>
+      <ol class="qr-steps">
+        <li><b>Ajoute le favori Envol</b> (une seule fois).<br>${touch
+          ? `Appuie sur « Copier le favori », ajoute cette page à tes favoris, puis modifie ce favori : nomme-le <b>Envol</b> et colle le texte copié à la place de l'adresse.`
+          : `Glisse le bouton ⭐ Envol dans ta barre de favoris (Cmd+Maj+B sur Mac ou Ctrl+Maj+B sur PC pour l'afficher).`}
+          <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><a class="btn" id="ent-bm" href="${esc(entBookmark())}" draggable="true">⭐ Envol</a><button class="btn ghost" type="button" id="ent-copy">Copier le favori</button></div></li>
+        <li>Ouvre <b>Pronote par ${via}</b> et connecte-toi comme d'habitude.</li>
+        <li>Sur la page Pronote, <b>ouvre le favori Envol</b>${touch ? " (sur Chrome, tape « Envol » dans la barre d'adresse et choisis le favori)" : ""}. Il peut te demander de l'ouvrir encore 1 ou 2 fois : c'est normal.</li>
+        <li>Envol revient tout seul : tu es connecté !</li>
+      </ol>
+      <p class="tip" id="pn-err" role="alert" style="color:var(--danger);font-weight:700"></p>
+      <div class="onb-nav"><button class="btn ghost" type="button" data-ob="back">Retour</button><button class="btn ghost" type="button" data-method-switch="qr">Plutôt le QR code</button></div>
+      <button class="btn ghost small" type="button" data-ob="next" style="justify-self:center">Continuer sans me connecter (démo)</button>`;
     } else {
-      const via = ob.method === "ent" && ob.ent && ob.ent !== "Autre ENT" ? ` (par ${esc(ob.ent)})` : ob.method === "ent" ? " (par ton ENT)" : "";
+      const via = "";
       h = `${dots}<h1>Connexion avec le QR code Pronote</h1>
       <p>Ça marche pour tous les établissements, même ceux qui passent par un ENT. Envol ne voit jamais ton mot de passe.</p>
       <ol class="qr-steps">
@@ -2292,6 +2324,10 @@ function renderOb() {
       } catch (x) { err.textContent = x.message; go.textContent = "Se connecter"; ready(); }
     };
     ready();
+  }
+  if ($("#ent-bm")) {
+    $("#ent-bm").onclick = e => { e.preventDefault(); toast("Glisse ce bouton dans ta barre de favoris, puis ouvre-le sur la page Pronote."); };
+    $("#ent-copy").onclick = async () => { try { await navigator.clipboard.writeText(entBookmark()); toast("Favori copié ✔ Colle-le comme adresse d'un nouveau favori nommé Envol."); } catch { toast("Copie impossible ici : garde ce bouton appuyé et choisis « Copier le lien »."); } };
   }
   const pf = $("#pn-form");
   if (pf) {
@@ -2482,7 +2518,7 @@ function showExpired() {
     el.textContent = "Connexion Pronote expirée : touche ici pour te reconnecter"; el.style.color = "#D52A43"; el.style.background = "#fff"; el.style.borderColor = "#fff"; el.style.cursor = "pointer";
     el.onclick = reconnectPronote;
   });
-  toast("Ta connexion Pronote a expiré. Reconnecte-toi avec un nouveau QR code.");
+  toast("Ta connexion Pronote a expiré : touche le bandeau pour te reconnecter.");
 }
 // Opens the sign-up directly on the QR-code step, keeping the student's profile
 function reconnectPronote() {
@@ -2634,10 +2670,61 @@ serverSample.json = async (input, opts = {}) => {
 };
 serverSample.limits = async () => ({ maxPromptBytes: 60000 });
 
+/* ---------- ENT login without a QR code (same method as the Papillon app, through a bookmark) ----------
+   On the Pronote page (opened through the ENT), the bookmark asks Pronote for a mobile-app connection
+   (infoMobileApp.json, then mobile.<kind>.html), reads the login and token Pronote creates,
+   and comes back to Envol with them in the address hash (never sent to a server, removed at once). */
+const PN_PAGE = { student: "eleve", parent: "parent", teacher: "professeur" };
+function entBookmark() {
+  const C = JSON.stringify({ d: deviceId(), k: PN_PAGE[pnKindOf(ob?.role || roleOf(prof()))] || "eleve", e: location.origin + location.pathname });
+  const code = `(function(C){var I="0D264427-EEFC-4810-A9E9-346942A862A4",L=location,p=L.pathname,dir=p.replace(/[^\\/]*$/,""),b=L.origin+dir;
+function go(s){L.href=C.e+"#pnent="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({u:b,l:s.login,t:s.mdp,d:C.d,k:C.k})))))}
+var s=window.loginState;if(s&&s.login&&s.mdp){go(s);return}
+if(!/pronote/i.test(L.host+p)){alert("Envol : ouvre d'abord Pronote par ton ENT, puis ouvre à nouveau le favori Envol.");return}
+if(/infomobileapp\\.json/i.test(p)){var j=null;try{j=JSON.parse(document.body.innerText)}catch(x){}
+var x="; path="+dir+"; expires="+new Date(Date.now()+3e5).toUTCString();
+if(j&&j.CAS&&j.CAS.jetonCAS){document.cookie="appliMobile=; path="+dir+"; expires="+new Date(0).toUTCString();document.cookie="validationAppliMobile="+j.CAS.jetonCAS+x;document.cookie="uuidAppliMobile="+C.d+x}else{document.cookie="appliMobile=1"+x}
+document.cookie="ielang=1036"+x;L.href=b+"mobile."+C.k+".html?fd=1";return}
+if(/mobile\\.[a-z]+\\.html/i.test(p)){window.hookAccesDepuisAppli=function(){this.passerEnModeValidationAppliMobile("",C.d)};
+try{GInterface.passerEnModeValidationAppliMobile("",C.d,"","",'{"model":"Envol","platform":"web"}')}catch(x){}
+var n=0,t=setInterval(function(){var s=window.loginState;if(s&&s.login&&s.mdp){clearInterval(t);go(s)}else if(++n>16){clearInterval(t);alert("Envol : connecte-toi dans Pronote si on te le demande, puis ouvre encore une fois le favori Envol.")}},500);return}
+L.href=b+"infoMobileApp.json?id="+I})(${C})`;
+  return "javascript:" + encodeURIComponent(code.replace(/\n/g, ""));
+}
+// Back from Pronote with "#pnent=…": keep the connection and finish the sign-up
+const pnEnt = (() => {
+  const m = location.hash.match(/^#pnent=(.+)$/); if (!m) return null;
+  history.replaceState(null, "", location.pathname + "#accueil");
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); return o && /^https:\/\//.test(o.u) && o.l && o.t ? o : null; } catch { return null; }
+})();
+async function entArrived(o) {
+  const kind = { eleve: "student", parent: "parent", professeur: "teacher" }[o.k] || "student";
+  store.set("pronote", { url: o.u, username: String(o.l), token: String(o.t), navigatorIdentifier: "", deviceUUID: /^[\w-]{8,64}$/.test(o.d || "") ? o.d : deviceId(), kind });
+  store.set("pronote.remember", { ...store.get("pronote.remember", {}), url: o.u, method: "ent" });
+  const pend = !store.get("profile", null) && store.get("ob.pending", null);
+  if (pend) { ob = pend; ob.i = obSteps().indexOf("connect"); $("#onb").hidden = false; renderOb(); }
+  toast("Connexion à Pronote…");
+  try {
+    const d = await pnCall({ action: "sync", url: o.u, username: String(o.l), token: String(o.t), deviceUUID: store.get("pronote", {}).deviceUUID, kind, child: 0 });
+    savePronote(d); store.set("ob.pending", null);
+    toast("Connecté à Pronote ! 🎉");
+    if (pend && !$("#onb").hidden) {
+      if (!ob.name.trim() && d.data?.student?.name) ob.name = d.data.student.name.split(" ").pop();
+      if (d.data?.student?.establishment) ob.school = d.data.student.establishment;
+      obNext();
+    }
+  } catch (x) {
+    store.set("pronote", null);
+    const err = $("#pn-err"); if (err) err.textContent = x.message + " Réessaie, ou utilise le QR code.";
+    toast(x.message);
+  }
+}
+
 /* ---------- Boot ---------- */
 renderXP(); renderTT(); renderNotes(); renderHW(); applyProfile(); route();
 if (!store.get("profile", null)) showOnboarding();
-else if (store.get("pronote", null)) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); if (store.get("pronote", {}).expired) showExpired(); else pronoteSync(); }
+if (pnEnt) entArrived(pnEnt);
+else if (store.get("pronote", null) && !pnEnt) { const c = store.get("pronote.data", null); if (c) applyReal(c.data, c.syncedAt); if (store.get("pronote", {}).expired) showExpired(); else pronoteSync(); }
 (async () => {
   try { sample = await window.claude?.use?.("sample") ?? null; } catch { sample = null; }
   if (!sample) { try { const r = await fetch("/api/ai"); if (r.ok && (await r.json()).configured) sample = serverSample; } catch {} }
