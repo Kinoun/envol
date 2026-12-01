@@ -2238,7 +2238,7 @@ function renderOb() {
         <li><b>Ajoute le favori Envol</b> (une seule fois).<br>${touch
           ? `Appuie sur « Copier le favori », ajoute cette page à tes favoris, puis modifie ce favori : nomme-le <b>Envol</b> et colle le texte copié à la place de l'adresse.`
           : `Glisse le bouton ⭐ Envol dans ta barre de favoris (Cmd+Maj+B sur Mac ou Ctrl+Maj+B sur PC pour l'afficher).`}
-          <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><a class="btn" id="ent-bm" href="${esc(entBookmark())}" draggable="true">⭐ Envol</a><button class="btn ghost" type="button" id="ent-copy">Copier le favori</button></div></li>
+          <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><a class="btn" id="ent-bm" href="${esc(entBookmark())}" draggable="true" style="text-decoration:none">⭐ Envol</a><button class="btn ghost" type="button" id="ent-copy">Copier le favori</button></div></li>
         <li>Ouvre <b>Pronote par ${via}</b> et connecte-toi comme d'habitude.</li>
         <li>Sur la page Pronote, <b>ouvre le favori Envol</b>${touch ? " (sur Chrome, tape « Envol » dans la barre d'adresse et choisis le favori)" : ""}. Si Pronote recharge la page, ouvre-le encore une fois : c'est normal.</li>
         <li>Envol revient tout seul : tu es connecté !</li>
